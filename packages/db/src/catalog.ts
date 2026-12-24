@@ -1,0 +1,88 @@
+import { and, asc, eq, sql } from "drizzle-orm";
+import type { Database } from "./index";
+import { card, cardSet, printing } from "./schema";
+
+export const PRINTINGS_PER_PAGE = 60;
+
+/** Longer than any card's name and number together. */
+export const LONGEST_SEARCH = 100;
+
+type PrintingSearch = {
+  /** A card number, or any part of a name. Empty lists the whole catalog. */
+  query: string;
+  /** Counts from 1. */
+  page?: number;
+};
+
+/** One version of a card, such as its parallel, with what a card tile shows. */
+export type CatalogPrinting = {
+  id: string;
+  cardNumber: string;
+  name: string;
+  setCode: string;
+  setName: string;
+  rarity: string;
+  variant: string;
+  imageUrl: string | null;
+};
+
+export type PrintingSearchResult = {
+  printings: CatalogPrinting[];
+  /** On all pages together. */
+  total: number;
+};
+
+/** Phones type curly apostrophes, so both kinds count as the same. */
+const straightenApostrophes = (text: string) => text.replaceAll("’", "'");
+
+/** A card number is searchable with and without its dash. */
+const searchableText = sql`lower(replace(${card.name}, '’', '''') || ' ' || ${card.number} || ' ' || replace(${card.number}, '-', ''))`;
+
+/** Not LIKE, because D1 refuses LIKE patterns over 50 bytes. */
+const hasWord = (word: string) => sql`instr(${searchableText}, ${word}) > 0`;
+
+/** Finds the printings whose name or card number has every word. */
+export const searchPrintings = async (
+  db: Database,
+  { query, page = 1 }: PrintingSearch,
+): Promise<PrintingSearchResult> => {
+  const text = straightenApostrophes(query.trim().toLowerCase());
+  if (text.length > LONGEST_SEARCH) return { printings: [], total: 0 };
+
+  const words = text.split(/\s+/).filter(Boolean);
+  const matches = and(...words.map(hasWord));
+
+  const [printings, counts] = await db.batch([
+    db
+      .select({
+        id: printing.id,
+        cardNumber: card.number,
+        name: card.name,
+        setCode: cardSet.code,
+        // D1 loses one of two columns with the same name in a batch.
+        setName: sql<string>`${cardSet.name}`.as("set_name"),
+        rarity: printing.rarity,
+        variant: printing.variant,
+        imageUrl: printing.imageRef,
+      })
+      .from(printing)
+      .innerJoin(card, eq(card.number, printing.cardNumber))
+      .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
+      .where(matches)
+      .orderBy(
+        asc(card.number),
+        sql`${printing.variant} <> 'Regular'`,
+        asc(printing.variant),
+        asc(printing.id),
+      )
+      .limit(PRINTINGS_PER_PAGE)
+      .offset((page - 1) * PRINTINGS_PER_PAGE),
+    db
+      .select({ total: sql<number>`count(*)` })
+      .from(printing)
+      .innerJoin(card, eq(card.number, printing.cardNumber))
+      .where(matches),
+  ]);
+
+  return { printings, total: counts[0]?.total ?? 0 };
+};
