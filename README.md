@@ -45,19 +45,15 @@ To change the tables:
 
 ## The test site
 
-Merging to `main` updates the database and deploys the private test site, once it's turned on. `.github/workflows/deploy.yml` does it, then checks that someone outside the team can't open the site.
+Merging to `main` updates the database and deploys the private test site. `.github/workflows/deploy.yml` does it, then checks that someone outside the team can't open the site. Changes to docs or tests alone don't deploy. To deploy without a merge, run the "Deploy the test site" workflow on `main`.
 
-To turn it on:
+The private infrastructure repository creates everything the deploy needs, so nothing is set up by hand here:
 
-1. Apply the setup in the private infrastructure repository. It creates the database and the team sign-in in front of the site.
-2. In this repository's settings, create an environment called `staging` that only `main` can use. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token needs to edit Workers, D1 and the domain's Workers routes, and nothing else.
-3. Add a repository variable called `STAGING_HOSTNAME`, with the site's address and no `https://`. Until it exists, every deploy is skipped.
-4. Run the "Deploy the test site" workflow, or merge something.
-5. To add the sample data, run this once from `apps/web`, signed in to the right Cloudflare account:
+- the database, and the team sign-in in front of the site
+- this repository's `staging` environment, which only `main` can use, with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets
+- the `STAGING_HOSTNAME` variable, which holds the site's address. Without it, every deploy is skipped.
 
-   ```sh
-   npx wrangler d1 execute DB --remote --env staging --file ../../packages/db/sample-data.sql
-   ```
+The test site's database already has the sample data. Deploys never add or reset it.
 
 ### Logs
 
