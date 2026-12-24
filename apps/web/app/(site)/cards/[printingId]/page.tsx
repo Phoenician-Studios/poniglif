@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { AppLink } from "../../../../components/app-link";
-import { Box } from "../../../../components/box";
+import { Box, BoxHeading } from "../../../../components/box";
 import { cardHref } from "../../../../components/card-href";
 import { CardFrame } from "../../../../components/card-frame";
 import { PriceChart } from "../../../../components/price-chart";
@@ -62,7 +62,8 @@ const CurrentPrice = ({ price, updatedOn }: CurrentPriceProps) => {
 type OtherPrintingsProps = Pick<PrintingDetails, "otherPrintings">;
 
 const OtherPrintings = ({ otherPrintings }: OtherPrintingsProps) => (
-  <Box title="Other printings of this card">
+  <Box>
+    <BoxHeading>Other printings of this card</BoxHeading>
     <ul className="divide-y-2 divide-panel">
       {otherPrintings.map(({ id, variant, setName, imageUrl, price }) => (
         <li key={id}>
@@ -138,7 +139,8 @@ const CardPage = async ({ params, searchParams }: CardPageProps) => {
           className={`grid items-start gap-4.5 md:gap-7 ${hasHistory ? "md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}
         >
           {hasHistory && (
-            <Box title="Price history">
+            <Box>
+              <BoxHeading>Price history</BoxHeading>
               <PriceChart history={history} sales={sales} />
             </Box>
           )}

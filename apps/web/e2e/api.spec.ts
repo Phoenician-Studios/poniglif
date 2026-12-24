@@ -44,3 +44,27 @@ test("the API refuses a page that isn't a page number", async ({ request }) => {
     expect(response.status(), `page=${page}`).toBe(400);
   }
 });
+
+test("the API gives a printing's price and sales", async ({ request }) => {
+  const response = await request.get("/api/v1/printings/tobin-regular");
+
+  expect(response.status()).toBe(200);
+  const { printing, price, sales, history, otherPrintings } =
+    await response.json();
+  expect(printing.name).toBe("Tobin Reed");
+  expect(price).toMatchObject({
+    priceCents: 1200,
+    isLowData: false,
+    saleCount: 3,
+    isCurrent: true,
+  });
+  expect(sales).toHaveLength(5);
+  expect(sales[0]).toMatchObject({ priceCents: 4000, isLeftOut: true });
+  expect(history).toHaveLength(91);
+  expect(otherPrintings).toHaveLength(3);
+});
+
+test("the API says so when there is no such printing", async ({ request }) => {
+  const response = await request.get("/api/v1/printings/nothing");
+  expect(response.status()).toBe(404);
+});

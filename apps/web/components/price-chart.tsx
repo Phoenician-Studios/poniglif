@@ -62,7 +62,11 @@ const Chart = ({ history, sales, width, height }: ChartProps & Size) => {
     ),
   );
   const step = roundStep(ceiling);
-  const levels = Array.from({ length: LINES + 1 }, (_, index) => index * step);
+  const top = Math.ceil(ceiling / step) * step;
+  const levels = Array.from(
+    { length: top / step + 1 },
+    (_, index) => index * step,
+  );
 
   const longestLabel = Math.max(
     ...levels.map((cents) => shortUsd(cents).length),
@@ -72,8 +76,8 @@ const Chart = ({ history, sales, width, height }: ChartProps & Size) => {
   const bottom = height - BELOW;
   const xOf = (day: number) => left + ((right - left) * day) / days;
   const yOf = (cents: number) =>
-    bottom -
-    ((bottom - TOP) * Math.min(cents, ceiling)) / (step * LINES * HEADROOM);
+    bottom - ((bottom - TOP) * cents) / (top * HEADROOM);
+  const markYOf = (cents: number) => yOf(Math.min(cents, ceiling));
 
   // Days without a price leave a gap in the line.
   const line = history
@@ -134,7 +138,7 @@ const Chart = ({ history, sales, width, height }: ChartProps & Size) => {
       />
       {sales.map(({ soldOn, priceCents, isLeftOut }, index) => {
         const x = xOf(days - daysBetween(soldOn, today));
-        const y = yOf(priceCents);
+        const y = markYOf(priceCents);
         return (
           <g key={index}>
             <title>
@@ -163,7 +167,7 @@ const Chart = ({ history, sales, width, height }: ChartProps & Size) => {
       {leftOut.length === 1 &&
         leftOut.map(({ soldOn, priceCents }) => {
           const x = xOf(days - daysBetween(soldOn, today));
-          const y = yOf(priceCents);
+          const y = markYOf(priceCents);
           const isAtLeft = x < left + 110;
           return (
             <text

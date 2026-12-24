@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { cardHref } from "./card-href";
 import { CardTile } from "./card-tile";
 
 afterEach(cleanup);
@@ -89,6 +90,22 @@ describe("the card tile", () => {
 
     expect(tile.textContent).toContain("2 copies");
     expect(tile.textContent).toContain("$52.32");
+  });
+
+  it("links to the card's own page, unless told otherwise", () => {
+    renderTile({ quantity: 2, price: "$52.32" });
+    const link = screen.getByRole("link", {
+      name: "Tobin Reed, TS01-002, Regular, 2 copies, $52.32",
+    });
+    expect(link.getAttribute("href")).toBe("/cards/tobin-regular");
+    cleanup();
+
+    renderTile({
+      href: cardHref(tobin.id, { query: "tobin reed", page: 2 }),
+    });
+    expect(screen.getByRole("link").getAttribute("href")).toBe(
+      "/cards/tobin-regular?q=tobin%20reed&page=2",
+    );
   });
 
   it("leaves out the quantity and the price when there aren't any", () => {

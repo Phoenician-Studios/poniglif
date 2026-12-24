@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
 
 type BoxProps = {
-  title: string;
   children: ReactNode;
 };
 
-/** A white box with a heading, for one part of a page. */
-export const Box = ({ title, children }: BoxProps) => (
-  <section className="min-w-0 animate-rise rounded-box bg-surface px-5 py-6 md:px-8 md:py-7.5">
-    <h2 className="display mb-2.5 text-[21px] md:text-2xl">{title}</h2>
+/** A white box that holds one subject on a page. */
+export const Box = ({ children }: BoxProps) => (
+  <section className="grid min-w-0 animate-rise gap-4.5 rounded-box bg-surface px-5 py-6 md:px-8 md:py-7.5">
     {children}
   </section>
+);
+
+export const BoxHeading = ({ children }: BoxProps) => (
+  <h2 className="display text-[21px] md:text-2xl">{children}</h2>
 );

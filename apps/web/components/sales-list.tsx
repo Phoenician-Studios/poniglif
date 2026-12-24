@@ -5,7 +5,7 @@ import {
   formatRecentDate,
   formatUsd,
 } from "@poniglif/core";
-import { Box } from "./box";
+import { Box, BoxHeading } from "./box";
 
 type ListedSale = PriceSummary<{
   id: string;
@@ -19,7 +19,7 @@ type SalesProps = {
 };
 
 const Sales = ({ sales, today }: SalesProps) => (
-  <ul className="divide-y-2 divide-panel">
+  <ul className="-my-2 divide-y-2 divide-panel">
     {sales.map(({ id, soldOn, priceCents, isLeftOut }) => (
       <li key={id} className="flex items-center justify-between gap-4 py-2.25">
         <time dateTime={soldOn}>{formatRecentDate(soldOn, today)}</time>
@@ -46,7 +46,7 @@ const explain = (counted: number) =>
     : `The Current Price is the average of the ${counted} sales that count.`;
 
 const Note = () => (
-  <p className="mt-2 text-[15px] text-ink-muted">
+  <p className="text-[15px] text-ink-muted">
     A sale is left out when it’s more than 50% away from the usual price.
   </p>
 );
@@ -61,8 +61,9 @@ export const SalesList = ({ sales, today }: SalesProps) => {
 
   if (recent.length === 0) {
     return (
-      <Box title="Older sales">
-        <p className="mb-2 text-ink-muted">
+      <Box>
+        <BoxHeading>Older sales</BoxHeading>
+        <p className="-mt-2 text-ink-muted">
           Nothing sold in the last {PRICE_DAYS} days.
         </p>
         <Sales sales={older} today={today} />
@@ -72,14 +73,15 @@ export const SalesList = ({ sales, today }: SalesProps) => {
   }
 
   return (
-    <Box title={`Sales in the last ${PRICE_DAYS} days`}>
-      <p className="mb-2 text-ink-muted">
+    <Box>
+      <BoxHeading>Sales in the last {PRICE_DAYS} days</BoxHeading>
+      <p className="-mt-2 text-ink-muted">
         {explain(recent.filter(({ isLeftOut }) => !isLeftOut).length)}
       </p>
       <Sales sales={recent} today={today} />
       <Note />
       {oldest && (
-        <details className="mt-3">
+        <details>
           <summary className="min-h-11 cursor-pointer content-center rounded-lg font-bold underline-offset-3 hover:underline">
             Older sales, back to {formatRecentDate(oldest.soldOn, today)}
           </summary>
