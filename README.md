@@ -20,6 +20,7 @@ Then open http://localhost:3000. The API is under `/api/v1`:
 
 - `/api/v1/health` shows whether it's up.
 - `/api/v1/printings?q=tobin` searches the catalog by card number or part of a name, like the Search page does. Every printing of a card is listed separately, 60 at a time. Add `&page=2` for the next ones.
+- `/api/v1/printings/tobin-regular` gives one printing with its price, its sales and its price on each of the last 90 days.
 
 `npm run dev` uses Node.js, which reloads quickly. To see the app as Cloudflare runs it, use `npm run preview` and open http://localhost:8787.
 
@@ -31,10 +32,19 @@ Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the "s
 
 - `apps/web/app/globals.css` holds every color, font and size of the page frame. Change a color there and it changes everywhere.
 - `apps/web/components` holds the shared pieces: the menu, buttons, page headings, and the messages for loading, nothing here yet and something went wrong. Each page gives the messages its own words.
-- `CardTile` shows one printing of a card. Give it a quantity or a price and it shows them too.
+- `CardTile` shows one printing of a card. Give it a quantity or a price and it shows them too. It links to the card's page.
+- `CardFrame` is the layout of every page about one card: the back button, the picture and the white box beside it.
 - Link to other pages with `AppLink` or `ButtonLink`, so the stripes play between pages.
 
 To see each message, open http://localhost:3000/examples. The test site has that page too, but the public site won't. `SHOW_EXAMPLES` in `apps/web/wrangler.jsonc` controls it.
+
+## Prices
+
+`packages/core/src/price.ts` holds the price rule. The Current Price is the average of the last 30 days' sales, without the ones more than 50% away from the median. It's low data when fewer than three sales count, or when they're so far apart that the rule would leave out all of them.
+
+Prices are worked out from the sales each time a page is opened, so they're never out of date and nothing has to store them. Days are UTC days. If nothing sold in the last 30 days, the page shows the price from the day of the last sale, with its date.
+
+A page lists the last 120 days of sales. That's enough for 90 days of price history, because the first of those days needs the 30 before it. A few days more are read but not listed, so the oldest sales are compared with the ones around them too.
 
 ## Accounts
 

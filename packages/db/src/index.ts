@@ -3,6 +3,7 @@ import * as schema from "./schema";
 
 export * from "./collection";
 export * from "./catalog";
+export * from "./market-sales";
 export * from "./schema";
 
 /** Wraps a Cloudflare D1 binding in typed queries. */

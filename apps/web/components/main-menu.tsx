@@ -8,10 +8,14 @@ const LINKS = [
   { href: "/search", name: "Search", marker: "translate-x-full" },
 ] as const;
 
+/** A card's page has no place of its own in the menu, so it's under Search. */
+const sectionOf = (pathname: string) =>
+  pathname.startsWith("/cards/") ? "/search" : pathname;
+
 /** At the bottom of the screen on phones, and at the top right from 768px. */
 export const MainMenu = () => {
   const pathname = usePathname();
-  const current = LINKS.find(({ href }) => href === pathname);
+  const current = LINKS.find(({ href }) => href === sectionOf(pathname));
 
   return (
     <nav
@@ -26,8 +30,10 @@ export const MainMenu = () => {
         <AppLink
           key={href}
           href={href}
-          aria-current={href === pathname ? "page" : undefined}
-          className="relative grid min-h-13 place-items-center rounded-full px-1.5 font-bold whitespace-nowrap text-white transition-colors duration-250 focus-visible:-outline-offset-6 focus-visible:outline-white aria-[current=page]:text-ink aria-[current=page]:focus-visible:outline-ink max-[345px]:text-sm md:min-h-11.5 md:min-w-34 md:px-4.5"
+          aria-current={
+            href === pathname ? "page" : href === current?.href || undefined
+          }
+          className="relative grid min-h-13 place-items-center rounded-full px-1.5 font-bold whitespace-nowrap text-white transition-colors duration-250 focus-visible:-outline-offset-6 focus-visible:outline-white [&[aria-current]]:text-ink [&[aria-current]]:focus-visible:outline-ink max-[345px]:text-sm md:min-h-11.5 md:min-w-34 md:px-4.5"
         >
           {name}
         </AppLink>

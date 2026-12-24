@@ -43,6 +43,16 @@ describe("the main menu", () => {
     expect(current.map((link) => link.textContent)).toEqual([name]);
   });
 
+  it("shows a card's page as part of Search", () => {
+    const menu = renderAt("/cards/tobin-regular");
+
+    expect(
+      menu
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("aria-current")),
+    ).toEqual([null, "true"]);
+  });
+
   it("marks nothing on a page that isn't in the menu", () => {
     const menu = renderAt("/abc");
 

@@ -41,6 +41,26 @@ const searchableText = sql`lower(replace(${card.name}, '’', '''') || ' ' || ${
 /** Not LIKE, because D1 refuses LIKE patterns over 50 bytes. */
 const hasWord = (word: string) => sql`instr(${searchableText}, ${word}) > 0`;
 
+const printingColumns = {
+  id: printing.id,
+  cardNumber: card.number,
+  name: card.name,
+  setCode: cardSet.code,
+  // D1 loses one of two columns with the same name in a batch.
+  setName: sql<string>`${cardSet.name}`.as("set_name"),
+  rarity: printing.rarity,
+  variant: printing.variant,
+  imageUrl: printing.imageRef,
+};
+
+/** By card number, and the regular version first. */
+const printingOrder = [
+  asc(card.number),
+  sql`${printing.variant} <> 'Regular'`,
+  asc(printing.variant),
+  asc(printing.id),
+];
+
 /** Finds the printings whose name or card number has every word. */
 export const searchPrintings = async (
   db: Database,
@@ -54,27 +74,12 @@ export const searchPrintings = async (
 
   const [printings, counts] = await db.batch([
     db
-      .select({
-        id: printing.id,
-        cardNumber: card.number,
-        name: card.name,
-        setCode: cardSet.code,
-        // D1 loses one of two columns with the same name in a batch.
-        setName: sql<string>`${cardSet.name}`.as("set_name"),
-        rarity: printing.rarity,
-        variant: printing.variant,
-        imageUrl: printing.imageRef,
-      })
+      .select(printingColumns)
       .from(printing)
       .innerJoin(card, eq(card.number, printing.cardNumber))
       .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
       .where(matches)
-      .orderBy(
-        asc(card.number),
-        sql`${printing.variant} <> 'Regular'`,
-        asc(printing.variant),
-        asc(printing.id),
-      )
+      .orderBy(...printingOrder)
       .limit(PRINTINGS_PER_PAGE)
       .offset((page - 1) * PRINTINGS_PER_PAGE),
     db
@@ -86,3 +91,29 @@ export const searchPrintings = async (
 
   return { printings, total: counts[0]?.total ?? 0 };
 };
+
+export const findPrinting = async (
+  db: Database,
+  id: string,
+): Promise<CatalogPrinting | undefined> => {
+  const [found] = await db
+    .select(printingColumns)
+    .from(printing)
+    .innerJoin(card, eq(card.number, printing.cardNumber))
+    .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
+    .where(eq(printing.id, id));
+  return found;
+};
+
+/** Every version of a card, such as its regular one and its parallel. */
+export const listPrintingsOfCard = (
+  db: Database,
+  cardNumber: string,
+): Promise<CatalogPrinting[]> =>
+  db
+    .select(printingColumns)
+    .from(printing)
+    .innerJoin(card, eq(card.number, printing.cardNumber))
+    .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
+    .where(eq(printing.cardNumber, cardNumber))
+    .orderBy(...printingOrder);
