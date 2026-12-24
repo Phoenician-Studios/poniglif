@@ -1,0 +1,10 @@
+import { type AnyD1Database, drizzle } from "drizzle-orm/d1";
+import * as schema from "./schema";
+
+export * from "./schema";
+
+/** Wraps a Cloudflare D1 binding in typed queries. */
+export const createDb = (binding: AnyD1Database) =>
+  drizzle(binding, { schema });
+
+export type Database = ReturnType<typeof createDb>;

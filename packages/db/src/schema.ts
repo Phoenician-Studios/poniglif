@@ -1,0 +1,204 @@
+import { type SQL, sql } from "drizzle-orm";
+import {
+  type AnySQLiteColumn,
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  unique,
+} from "drizzle-orm/sqlite-core";
+
+/*
+ * Money is whole cents in US dollars. Dates people enter are plain dates, such
+ * as "2026-12-24". Times we record are UTC.
+ *
+ * SQLite can't change a check without rebuilding the table, so checks are only
+ * for rules that will never change.
+ */
+
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+
+const recordedAt = (name: string) =>
+  integer(name, { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`);
+
+/** SQLite would otherwise accept fractions and text in a number column. */
+const wholeNumber = (column: AnySQLiteColumn, minimum: 0 | 1): SQL =>
+  sql`typeof(${column}) = 'integer' and ${column} >= ${sql.raw(String(minimum))}`;
+
+/** `is` also refuses text that isn't a date, where `=` would let it through. */
+const plainDate = (column: AnySQLiteColumn): SQL =>
+  sql`${column} is date(${column})`;
+
+/** Has the columns Better Auth expects, so sign-in (OP-2) can use it as is. */
+export const user = sqliteTable("user", {
+  id: id(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: integer("email_verified", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  image: text("image"),
+  createdAt: recordedAt("created_at"),
+  updatedAt: recordedAt("updated_at").$onUpdate(() => new Date()),
+});
+
+export const cardSet = sqliteTable(
+  "card_set",
+  {
+    code: text("code").primaryKey(),
+    name: text("name").notNull(),
+    releasedOn: text("released_on"),
+  },
+  (table) => [check("card_set_released_on", plainDate(table.releasedOn))],
+);
+
+/** One row per card number. Its versions, such as parallels, are printings. */
+export const card = sqliteTable("card", {
+  number: text("number").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type", {
+    enum: ["leader", "character", "event", "stage", "don"],
+  }).notNull(),
+  colors: text("colors", { mode: "json" }).$type<string[]>().notNull(),
+  cost: integer("cost"),
+  power: integer("power"),
+  counter: integer("counter"),
+  attribute: text("attribute"),
+  traits: text("traits", { mode: "json" }).$type<string[]>().notNull(),
+  effect: text("effect"),
+  blockNumber: integer("block_number"),
+});
+
+export const printing = sqliteTable(
+  "printing",
+  {
+    id: id(),
+    cardNumber: text("card_number")
+      .notNull()
+      .references(() => card.number),
+    // A reprint can be in a different set from the one in its card number.
+    setCode: text("set_code")
+      .notNull()
+      .references(() => cardSet.code),
+    rarity: text("rarity").notNull(),
+    variant: text("variant").notNull(),
+    language: text("language").notNull(),
+    imageRef: text("image_ref"),
+    provider: text("provider").notNull(),
+    providerId: text("provider_id").notNull(),
+  },
+  (table) => [
+    unique("printing_provider_id").on(table.provider, table.providerId),
+    index("printing_card_number").on(table.cardNumber),
+    index("printing_set_code").on(table.setCode),
+  ],
+);
+
+/** A holding is the sum of a collector's purchases with copies remaining. */
+export const purchase = sqliteTable(
+  "purchase",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    printingId: text("printing_id")
+      .notNull()
+      .references(() => printing.id),
+    quantity: integer("quantity").notNull(),
+    remainingQuantity: integer("remaining_quantity").notNull(),
+    /** Per copy. Empty means unknown, and 0 means a gift or a pull. */
+    costCents: integer("cost_cents"),
+    purchasedOn: text("purchased_on").notNull(),
+    createdAt: recordedAt("created_at"),
+  },
+  (table) => [
+    check("purchase_quantity", wholeNumber(table.quantity, 1)),
+    check(
+      "purchase_remaining_quantity",
+      sql`${wholeNumber(table.remainingQuantity, 0)} and ${table.remainingQuantity} <= ${table.quantity}`,
+    ),
+    check(
+      "purchase_cost_cents",
+      sql`${table.costCents} is null or (${wholeNumber(table.costCents, 0)})`,
+    ),
+    check("purchase_purchased_on", plainDate(table.purchasedOn)),
+    index("purchase_user_printing").on(table.userId, table.printingId),
+  ],
+);
+
+export const disposal = sqliteTable(
+  "disposal",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    printingId: text("printing_id")
+      .notNull()
+      .references(() => printing.id),
+    quantity: integer("quantity").notNull(),
+    /** Per copy. */
+    priceCents: integer("price_cents").notNull(),
+    /** For the whole disposal, not per copy. */
+    feeCents: integer("fee_cents").notNull().default(0),
+    soldOn: text("sold_on").notNull(),
+    createdAt: recordedAt("created_at"),
+  },
+  (table) => [
+    check("disposal_quantity", wholeNumber(table.quantity, 1)),
+    check("disposal_price_cents", wholeNumber(table.priceCents, 0)),
+    check("disposal_fee_cents", wholeNumber(table.feeCents, 0)),
+    check("disposal_sold_on", plainDate(table.soldOn)),
+    index("disposal_user_printing").on(table.userId, table.printingId),
+  ],
+);
+
+/** Which purchases the copies in a disposal came from. */
+export const disposalAllocation = sqliteTable(
+  "disposal_allocation",
+  {
+    disposalId: text("disposal_id")
+      .notNull()
+      .references(() => disposal.id, { onDelete: "cascade" }),
+    // No cascade, so a purchase can't be deleted once copies of it are sold.
+    purchaseId: text("purchase_id")
+      .notNull()
+      .references(() => purchase.id),
+    quantity: integer("quantity").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.disposalId, table.purchaseId] }),
+    check("disposal_allocation_quantity", wholeNumber(table.quantity, 1)),
+    index("disposal_allocation_purchase").on(table.purchaseId),
+  ],
+);
+
+/** A sale on a marketplace, used to work out prices. Not a collector's own. */
+export const marketSale = sqliteTable(
+  "market_sale",
+  {
+    id: id(),
+    printingId: text("printing_id")
+      .notNull()
+      .references(() => printing.id),
+    priceCents: integer("price_cents").notNull(),
+    soldOn: text("sold_on").notNull(),
+    title: text("title").notNull(),
+    provider: text("provider").notNull(),
+    providerId: text("provider_id").notNull(),
+  },
+  (table) => [
+    unique("market_sale_provider_id").on(table.provider, table.providerId),
+    check("market_sale_price_cents", wholeNumber(table.priceCents, 0)),
+    check("market_sale_sold_on", plainDate(table.soldOn)),
+    index("market_sale_printing_sold_on").on(table.printingId, table.soldOn),
+  ],
+);

@@ -1,0 +1,55 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "poniglif-web",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "one-piece-local",
+      "migrations_dir": "../../packages/db/migrations",
+    },
+  ],
+  // These public addresses would bypass Cloudflare Access on the test site.
+  "workers_dev": false,
+  "preview_urls": false,
+  // The app writes its own line for each request (server/request-log.ts).
+  // Cloudflare's version would also keep visitors' IP addresses. It still adds the
+  // address to our lines, so it has to remove the query string.
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+    },
+  },
+  "upload_source_maps": true,
+  // The infrastructure repository creates these databases. Wrangler finds them
+  // by name, so no account details are needed here. The deploy sets the address.
+  "env": {
+    "staging": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "one-piece-staging",
+          "migrations_dir": "../../packages/db/migrations",
+        },
+      ],
+    },
+    "production": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "one-piece-production",
+          "migrations_dir": "../../packages/db/migrations",
+        },
+      ],
+    },
+  },
+}

@@ -1,2 +1,29 @@
+# Python (used by the UI/UX skill)
 __pycache__/
 *.pyc
+
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+.open-next/
+.wrangler/
+next-env.d.ts
+*.tsbuildinfo
+
+# Test output
+playwright-report/
+test-results/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Other
+.DS_Store
+*.log

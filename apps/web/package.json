@@ -1,0 +1,30 @@
+{
+  "name": "@poniglif/web",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "opennextjs-cloudflare build",
+    "build:next": "next build",
+    "preview": "npm run build && npm run start:worker",
+    "start:worker": "opennextjs-cloudflare preview --port 8787",
+    "typecheck": "next typegen && tsc",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium --only-shell"
+  },
+  "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
+    "@poniglif/core": "^0.0.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "wrangler": "^4.177.0"
+  }
+}
