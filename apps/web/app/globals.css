@@ -16,6 +16,7 @@
   --color-primary-soft: #cb615b; /* the pattern on the back of a card */
   --color-gain: #c4e3d2; /* profit, always with an up arrow */
   --color-loss: #f0d3bc; /* loss, always with a down arrow */
+  --color-outline: #c9c9c6; /* around a choice that isn't picked */
   --color-neutral: #e6e7ea; /* no price or no Cost */
   --color-danger: #a83a36; /* error messages and removing things */
   --color-line: #e2e0da; /* thin lines in a chart */
@@ -34,12 +35,34 @@
   --animate-shuffle: shuffle 1.5s infinite;
   --animate-sway: sway 3.2s ease-in-out infinite alternate;
   --animate-deal: deal 0.7s var(--ease-spring) backwards;
+  --animate-sheet: sheet 0.55s cubic-bezier(0.2, 1.2, 0.35, 1) backwards;
+  --animate-flip-in: flip-in 1.15s cubic-bezier(0.2, 1.1, 0.3, 1) backwards;
+  --animate-slam: slam 0.5s 0.75s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
   --animate-appear-late: appear 0.01s 0.3s backwards;
 
   @keyframes rise {
     from {
       opacity: 0;
       transform: translateY(60px);
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes flip-in {
+    from {
+      transform: translateY(70vh) rotate(-24deg) scale(0.3);
+    }
+    55% {
+      transform: translateY(-26px) rotate(7deg) scale(1.12);
+    }
+  }
+  @keyframes slam {
+    from {
+      opacity: 0;
+      transform: scale(2.4) rotate(-6deg);
     }
   }
   @keyframes deal {
@@ -382,6 +405,46 @@
   }
   .card-grid > li:nth-child(9) {
     animation-delay: 0.48s;
+  }
+
+  /* Behind a card that was just added. */
+  .added-rays {
+    position: absolute;
+    top: 44%;
+    left: 50%;
+    width: 240vmax;
+    height: 240vmax;
+    margin: -120vmax;
+    background: repeating-conic-gradient(#ffffff6b 0 7deg, #fff0 0 18deg);
+    animation: added-spin 40s linear infinite;
+  }
+  @keyframes added-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  .added-confetti {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    width: 14px;
+    height: 22px;
+    border-radius: 4px;
+    opacity: 0;
+    animation: added-fly 2.1s 0.55s cubic-bezier(0.12, 0.7, 0.4, 1);
+  }
+  @keyframes added-fly {
+    0% {
+      opacity: 1;
+      transform: scale(0.3);
+    }
+    70% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translate(var(--fly-x), var(--fly-y)) rotate(var(--spin));
+    }
   }
 
   /* One of the stripes that cross the screen between pages. Starts off screen. */

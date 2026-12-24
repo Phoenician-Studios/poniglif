@@ -10,7 +10,7 @@ import { Button } from "../button";
 const never = () => () => {};
 
 /** False until the page's scripts can handle the form. */
-const useIsReady = () =>
+export const useIsReady = () =>
   useSyncExternalStore(
     never,
     () => true,

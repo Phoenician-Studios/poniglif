@@ -177,6 +177,17 @@ export const printing = sqliteTable(
   ],
 );
 
+/** Best first. Raw cards only, because stage one leaves out graded ones. */
+export const CARD_CONDITIONS = [
+  "near_mint",
+  "lightly_played",
+  "moderately_played",
+  "heavily_played",
+  "damaged",
+] as const;
+
+export type CardCondition = (typeof CARD_CONDITIONS)[number];
+
 /** A holding is the sum of a collector's purchases with copies remaining. */
 export const purchase = sqliteTable(
   "purchase",
@@ -193,6 +204,10 @@ export const purchase = sqliteTable(
     /** Per copy. Empty means unknown, and 0 means a gift or a pull. */
     costCents: integer("cost_cents"),
     purchasedOn: text("purchased_on").notNull(),
+    /** For the collector's own records. Prices don't use it. */
+    condition: text("condition", { enum: CARD_CONDITIONS })
+      .notNull()
+      .default("near_mint"),
     createdAt: recordedAt("created_at"),
   },
   (table) => [

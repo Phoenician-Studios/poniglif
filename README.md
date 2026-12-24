@@ -21,6 +21,7 @@ Then open http://localhost:3000. The API is under `/api/v1`:
 - `/api/v1/health` shows whether it's up.
 - `/api/v1/printings?q=tobin` searches the catalog by card number or part of a name, like the Search page does. Every printing of a card is listed separately, 60 at a time. Add `&page=2` for the next ones.
 - `/api/v1/printings/tobin-regular` gives one printing with its price, its sales and its price on each of the last 90 days.
+- `/api/v1/purchases` lists your own purchases once you're signed in, and adds one with `POST`. `/api/v1/purchases/<id>` reads, replaces (`PUT`) or removes (`DELETE`) one. Send JSON.
 
 `npm run dev` uses Node.js, which reloads quickly. To see the app as Cloudflare runs it, use `npm run preview` and open http://localhost:8787.
 
@@ -37,6 +38,42 @@ Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the "s
 - Link to other pages with `AppLink` or `ButtonLink`, so the stripes play between pages.
 
 To see each message, open http://localhost:3000/examples. The test site has that page too, but the public site won't. `SHOW_EXAMPLES` in `apps/web/wrangler.jsonc` controls it.
+
+## Accounts
+
+People sign in with an email and password, or with Google. [Better Auth](https://better-auth.com) does the work, and `apps/web/server/auth.ts` holds every rule about it.
+
+On your machine, sign-up works without any keys. No email is sent. To read the emails for an address, open http://localhost:3000/local-emails?to=mika@example.com (or port 8787 with `npm run preview`) and follow the link there. The bot check always passes.
+
+"Continue with Google" shows once its keys exist. To try it, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill it in. Git ignores that file.
+
+### Private data
+
+Each collector's purchases and sales are private. In a page, `requireCollector("/this-page")` sends visitors to sign in. In an API route, `getCollector()` gives nothing when nobody is signed in. Both give you `collection`, which only reaches that collector's rows. The lint check stops pages, routes and jobs from using the private tables in any other way.
+
+### Settings and keys
+
+The test site and the public site need these. Those marked secret are [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/), never in this repository.
+
+| Name                                       | What it is                                                                        | Where             |
+| ------------------------------------------ | --------------------------------------------------------------------------------- | ----------------- |
+| `APP_URL`                                  | The site's address, used in emails                                                | Set by the deploy |
+| `AUTH_SECRET`                              | At least 32 random characters. Changing it signs everyone out                     | Secret            |
+| `TURNSTILE_SITE_KEY`                       | The public half of the bot check                                                  | `wrangler.jsonc`  |
+| `TURNSTILE_SECRET_KEY`                     | The private half                                                                  | Secret            |
+| `EMAIL_FROM`                               | The address emails come from                                                      | `wrangler.jsonc`  |
+| `PLUNK_SECRET_KEY`                         | Sends the emails with [Plunk](https://www.useplunk.com). Without it, none is sent | Secret            |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Without them, its button is hidden                                | Secret            |
+
+To use another email service, replace `apps/web/server/email/plunk.ts` and its settings.
+
+## Purchases
+
+A purchase holds a number of copies, the cost of each copy, a date and a condition. The cost is in whole cents and includes shipping and tax. Zero means the card was free, and `null` means the collector doesn't know. `apps/web/server/purchase-rules.ts` holds these rules, and both the forms and the API use them.
+
+What someone holds isn't stored. `holdingOf` in `packages/core` adds it up from their purchases, less the copies they sold. If one of those costs is unknown, so is the total.
+
+Copies that were already sold stay put: a purchase can't get fewer copies than were sold from it, move to a day after its first sale, or be removed. The database checks this in the same step as the change, so two changes at once can't get around it.
 
 ## Prices
 
