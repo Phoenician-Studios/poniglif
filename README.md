@@ -19,6 +19,16 @@ Then open http://localhost:3000. The API is under `/api/v1`, and http://localhos
 
 `npm run build` makes the Workers build without starting it.
 
+## Pages and shared pieces
+
+Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the loading message, the "something went wrong" message and "page not found" without any extra code.
+
+- `apps/web/app/globals.css` holds every color, font and size of the page frame. Change a color there and it changes everywhere.
+- `apps/web/components` holds the shared pieces: the menu, buttons, page headings, and the messages for loading, nothing here yet and something went wrong. Each page gives the messages its own words.
+- Link to other pages with `AppLink` or `ButtonLink`, so the stripes play between pages.
+
+To see each message, open http://localhost:3000/examples. The test site has that page too, but the public site won't. `SHOW_EXAMPLES` in `apps/web/wrangler.jsonc` controls it.
+
 ## The database
 
 The app uses [Cloudflare D1](https://developers.cloudflare.com/d1/), a SQLite database. On your machine it's a local file, so you don't need a Cloudflare account. To create it and fill it with sample data, run:
@@ -73,12 +83,12 @@ On a pull request, GitHub runs only what the change can affect. App changes get 
 
 The browser tests need Chromium, which you install once with `npm run test:e2e:install`.
 
-| Command                | What it does                                                              |
-| ---------------------- | ------------------------------------------------------------------------- |
-| `npm test`             | Runs the unit tests                                                       |
-| `npm run test:e2e`     | Calls the API and opens the page in a browser, at desktop and phone sizes |
-| `npm run typecheck`    | Checks the types                                                          |
-| `npm run lint`         | Checks the code for mistakes                                              |
-| `npm run format:check` | Checks the code style. `npm run format` fixes it                          |
+| Command                | What it does                                                               |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `npm test`             | Runs the unit tests                                                        |
+| `npm run test:e2e`     | Calls the API and opens the pages in a browser, at desktop and phone sizes |
+| `npm run typecheck`    | Checks the types                                                           |
+| `npm run lint`         | Checks the code for mistakes                                               |
+| `npm run format:check` | Checks the code style. `npm run format` fixes it                           |
 
 `npm run test:e2e` tests the Workers build. If you run it by itself, run `npm run build` first each time you change the app.
