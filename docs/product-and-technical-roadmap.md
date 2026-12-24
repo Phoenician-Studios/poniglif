@@ -1,6 +1,6 @@
 # One Piece: Product and Technical Roadmap
 
-Status: proposed, for team review. Written December 24, 2026.
+Status: proposed, for team review. Written December 24, 2026, and updated later that day with what's been decided and built since.
 
 This plan covers stage one: everything needed to reach a private test in late March 2027, and the fast-follow work right after it. Work items are the `OP-` tickets in Jira, and Jira stays the place where ticket status lives. The designs were chosen on December 24, 2026, and are on the One Piece Designs page in the team's Confluence space.
 
@@ -40,7 +40,10 @@ Running it should cost about $5 a month, plus up to $100 a month for card and sa
 | Question | Decision |
 | --- | --- |
 | Sign-in (OP-2) | Google, and email with password |
-| Hosting, database, sign-in data, files (OP-25) | Cloudflare |
+| Hosting, database, sign-in data, files (OP-25) | Cloudflare, in a separate account for this app |
+| Domain (OP-35) | Chosen and bought |
+| Email service (OP-33, OP-35) | Plunk |
+| Cloudflare setup | Written as code with OpenTofu, in a separate private repository |
 | Stack | Similar to the team's existing Cloudflare apps |
 | Tickets | Full-stack. One ticket covers a feature's data, API and screen |
 | Deck building (OP-1) | In scope, as a fast-follow once the private test starts |
@@ -67,6 +70,7 @@ Running it should cost about $5 a month, plus up to $100 a month for card and sa
 | Tests | Vitest, Testing Library, Playwright | Rules, API and full journeys |
 | Code quality | ESLint, Prettier, `tsc` | Run on every pull request (OP-13) |
 | CI and deploys | GitHub Actions and Wrangler 4 | Checks, migrations and releases |
+| Infrastructure | OpenTofu, in a separate private repository | Creates the databases, buckets, queues, DNS records and private sign-in. Other projects can reuse the code |
 | Tooling | Node.js 22 or later, npm workspaces | Matches the other apps |
 
 ### Three choices to know about
@@ -99,7 +103,7 @@ The Vercel and Supabase prices come from third-party pages, so check them before
 
 | Item | Expected | Notes |
 | --- | --- | --- |
-| Workers Paid plan | $5 | Minimum per Cloudflare account. No extra charge if we share an account that already pays it |
+| Workers Paid plan | $5 | Minimum per Cloudflare account. This app has its own account |
 | D1 | $0 | First 25 billion rows read, 50 million written and 5 GB included |
 | R2 | $0 | First 10 GB a month free |
 | Queues and Cron Triggers | $0 | First million queue operations included |
@@ -147,11 +151,13 @@ packages/providers/  Card and price sources, real and made-up
 docs/                This plan and the runbooks
 ```
 
-`packages/core` has no database, network or clock. It takes values and returns values, so the price rule (part of OP-6), the profit and loss calculation (part of OP-7) and the deck rule check (part of OP-29) need only OP-8 and can be built first.
+`packages/core` has no database, network or clock. It takes values and returns values, so the price rule (part of OP-6), the profit and loss calculation (part of OP-7) and the deck rule check (part of OP-29) don't depend on any other ticket.
 
 ## 6. Data model
 
 Money is stored as whole cents in US dollars. Dates a collector enters are plain dates; times we record are UTC.
+
+OP-14 built the `user` table and the tables from `card_set` to `market_sale`. The rest come with the tickets that need them.
 
 | Table | What it holds | Key rules |
 | --- | --- | --- |
@@ -265,7 +271,7 @@ It would make a legal and sensible starting point, not a tournament-winning list
 - **One gate for private data.** Every read or write of a collector's data goes through functions that require the signed-in user's id. Pages and routes can't query those tables directly, and a lint rule enforces it.
 - **Proof.** For each private resource, a test signs in as collector B and tries to read, change and delete collector A's data. These tests block a merge.
 - **No secrets in the repo.** It's public. Keys live in Wrangler secrets, and locally in `.dev.vars`, which Git ignores. Secret scanning runs on every push.
-- **Clean logs.** Logs carry a request id, page and error type. They never carry emails, passwords, session tokens or provider keys. A test checks this.
+- **Clean logs.** Logs carry a request id, page and error type. They never carry emails, passwords, session tokens or provider keys. A test checks this. Page addresses are logged without the part after `?`, so a secret must never be part of the path.
 - **Browser protections.** Strict content security policy, secure cookies, and origin checks on every change request.
 - **Limited data.** We store an email, an optional name and the collection. No payment details and no address.
 - **Sample data is made up.** That includes card art, because the repo is public.
@@ -274,20 +280,20 @@ It would make a legal and sensible starting point, not a tournament-winning list
 
 | | Local | Test site (staging) | Production |
 | --- | --- | --- | --- |
-| Data | Made-up, on the developer's machine | Made-up or a trial provider | Real |
+| Data | Made-up, on the developer's machine | Made-up now, a trial provider later | Real |
 | Updated by | The developer | Every merge to `main` | A person approving a release |
-| Who can open it | The developer | The team, through Cloudflare Access | Invited testers through Access, until public launch |
+| Who can open it | The developer | The team and invited testers, through Cloudflare Access | Invited testers through Access, until public launch |
 
-Each has its own worker, database, bucket, queues and secrets.
+Each has its own worker, database, buckets, queues and secrets. The test site is live. Production's database, buckets and queues exist, but nothing deploys there yet.
 
-**Keeping the test site private.** Cloudflare Access asks for a team email before anything loads. The automatic `workers.dev` and preview addresses are turned off, since they'd bypass Access. After each deploy, a check confirms that an outsider is refused.
+**Keeping the test site private.** Cloudflare Access asks for an approved email before anything loads. The automatic `workers.dev` and preview addresses are turned off, since they'd bypass Access. After each deploy, a check confirms that an outsider is refused.
 
 **Release steps**
 
-1. A pull request runs types, lint, tests and a production build. `npm run check` does the same locally.
+1. A pull request runs types, lint, tests, a production build and browser tests, skipping what the change can't affect. `npm run check` runs all of it locally.
 2. Merging to `main` applies database migrations, then deploys the test site.
-3. A quick automatic check confirms the site and database respond.
-4. A person promotes the same version to production.
+3. An automatic check confirms that outsiders can't open the site. A check that the database responds is still to be added.
+4. A person promotes the same version to production. This step isn't built yet.
 
 **Undoing a release.** Workers can return to the previous version. Migrations only move forward, so each one must work with both the old and new code: add first, remove in a later release.
 
@@ -314,6 +320,14 @@ Each has its own worker, database, bucket, queues and secrets.
 
 These dates work back from a private test in late March 2027. They're a proposal and don't account for how many hours each person has.
 
+**Where we are on December 24, 2026.** The build is ahead of these dates, which haven't been moved.
+
+- **Phase 0:** OP-25 is done. OP-35 still needs Google sign-in and a verified email domain. OP-24 and OP-26 haven't started.
+- **Phase 1:** OP-8, OP-13, OP-14 and OP-15 are done, and OP-20's code is merged. Merges now reach the private test site by themselves.
+- **Phase 2:** OP-2, OP-33 and OP-3 have started.
+
+OP-24 is now the biggest risk to the schedule, because real cards and real prices both wait for it.
+
 | Phase | Dates | Work | Done when |
 | --- | --- | --- | --- |
 | 0. Decide | Now to Jan 8 | Agree this plan. OP-25. OP-35 for the Cloudflare, Google sign-in, email and domain accounts. Start OP-24 and OP-26 | Plan agreed, provider trials running |
@@ -325,11 +339,10 @@ These dates work back from a private test in late March 2027. They're a proposal
 
 **What waits for what**
 
-- OP-8 comes first. OP-13, OP-14 and OP-20 build on it.
-- OP-15 needs OP-14, OP-25 and OP-35. OP-2 and OP-33 also need the accounts from OP-35.
+- OP-2 needs Google sign-in from OP-35, and OP-33 needs its email domain.
+- The deck rule check in OP-29 needs only `packages/core`, so it doesn't wait for another ticket. The builder (OP-30) needs OP-2, OP-3 and OP-16, and OP-29 shows its results there.
 - OP-16 and OP-18 need OP-24. **Pick a provider by January 22**, or real prices slip.
 - OP-23 shows quantity and Cost first, and prices once OP-18 lands.
-- The deck rule check in OP-29 needs only `packages/core`, so it can start any time after OP-8. The builder (OP-30) needs OP-2, OP-3 and OP-16, and OP-29 shows its results there.
 - Every screen has a design, so build each one to match the Designs page from the start. The deck screens still have gaps, which are listed in OP-29 to OP-32.
 
 **If we run late,** first drop the CSV import from Collectr and keep our own template. Among the fast-follow tickets, the deck generator goes last and can be dropped.
@@ -348,7 +361,7 @@ These carry the `fast-follow` label in Jira.
 
 **Backups (OP-34).** The private test can start without this, because D1 already restores to any minute in the last 30 days. Until it's done, we have no copy if the database itself is deleted.
 
-**Account emails (OP-33)** are not a fast-follow. They're built with sign-in in phase 2, because password resets and address confirmation need them. The email service and sending domain have to be set up before then (OP-35).
+**Account emails (OP-33)** are not a fast-follow. They're built with sign-in in phase 2, because password resets and address confirmation need them. The email service and sending domain are set up in OP-35.
 
 ## 13. Risks
 
@@ -360,7 +373,7 @@ These carry the `fast-follow` label in Jira.
 | Bandai refuses the use of card images | The card tile already works without a picture (OP-3), so images can be turned off with a setting |
 | One collector sees another's data | Single gate, plus tests that block a merge |
 | Deck restrictions go out of date | Show the date they were last checked on every deck |
-| The Next.js adapter falls behind | Keep it isolated, and build for Workers in CI from the first week |
+| The Next.js adapter falls behind | Keep it isolated, and build for Workers on every app change, which CI already does |
 | Deck building squeezes the core tracker | It's a fast-follow, so it starts after the private test does |
 
 ## 14. Open questions
@@ -372,7 +385,6 @@ These carry the `fast-follow` label in Jira.
 | What date does an imported Purchase get when the file has none? | The import date, marked as assumed | OP-5 |
 | Does a sale's price include shipping? | No. Store shipping separately if the provider gives it | OP-18 |
 | How should the deck generator work, and do we want it? | The simple version in section 7, after the other deck tickets | OP-32 |
-| Which Cloudflare account and domain do we use? | A separate account for this app, so access and billing stay apart | OP-35 |
 | Can someone send a real Collectr export? | Needed before import work starts | OP-5 |
 
 ## 15. Sources
