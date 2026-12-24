@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signUp } from "./collector";
 
 const fitsTheScreen = (page: Page) =>
   page.evaluate(
@@ -6,7 +7,6 @@ const fitsTheScreen = (page: Page) =>
   );
 
 const PAGES = [
-  ["/collection", "My collection"],
   ["/search", "Find any card"],
   ["/abc", "This page isn’t in the deck"],
   ["/examples/empty", "Your first pull goes here"],
@@ -14,6 +14,7 @@ const PAGES = [
 ] as const;
 
 test("the home address opens My collection", async ({ page }) => {
+  await signUp(page);
   await page.goto("/");
 
   await expect(page).toHaveURL(/\/collection$/);
@@ -51,7 +52,7 @@ test("every page has the site name and the menu, and fits the screen", async ({
 test("the menu opens each page and shows which one is open", async ({
   page,
 }) => {
-  await page.goto("/collection");
+  await signUp(page);
   const menu = page.getByRole("navigation", { name: "Main" });
 
   await menu.getByRole("link", { name: "Search" }).click();
@@ -63,7 +64,7 @@ test("the menu opens each page and shows which one is open", async ({
 
 test("the keyboard alone can skip the menu or use it", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/collection");
+  await page.goto("/examples");
   const focused = page.locator(":focus");
 
   await page.keyboard.press("Tab");
@@ -79,7 +80,7 @@ test("the keyboard alone can skip the menu or use it", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/search$/);
 
-  await page.goto("/collection");
+  await page.goto("/examples");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
@@ -92,13 +93,13 @@ test("a made-up address says so and links back", async ({ page }) => {
   await page
     .getByRole("link", { name: "Go to My collection", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/collection$/);
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fcollection$/);
 });
 
 test("nothing moves when the device asks for less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 
-  for (const path of ["/collection", "/examples/loading", "/examples/error"]) {
+  for (const path of ["/search", "/examples/loading", "/examples/error"]) {
     await page.goto(path);
     await expect(page.getByRole("main")).toBeVisible();
     // The loading message still waits before it appears, but doesn't move.

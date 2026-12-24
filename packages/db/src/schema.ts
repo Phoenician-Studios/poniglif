@@ -36,7 +36,11 @@ const wholeNumber = (column: AnySQLiteColumn, minimum: 0 | 1): SQL =>
 const plainDate = (column: AnySQLiteColumn): SQL =>
   sql`${column} is date(${column})`;
 
-/** Has the columns Better Auth expects, so sign-in (OP-2) can use it as is. */
+/*
+ * Better Auth reads and writes the next five tables, so they have the columns
+ * it expects.
+ */
+
 export const user = sqliteTable("user", {
   id: id(),
   name: text("name").notNull(),
@@ -47,6 +51,78 @@ export const user = sqliteTable("user", {
   image: text("image"),
   createdAt: recordedAt("created_at"),
   updatedAt: recordedAt("updated_at").$onUpdate(() => new Date()),
+});
+
+export const session = sqliteTable(
+  "session",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    /** Always empty. We don't keep where or how someone signed in. */
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: recordedAt("created_at"),
+    updatedAt: recordedAt("updated_at").$onUpdate(() => new Date()),
+  },
+  (table) => [index("session_user").on(table.userId)],
+);
+
+/** One way to sign in. A collector can have a password, Google or both. */
+export const account = sqliteTable(
+  "account",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    providerId: text("provider_id").notNull(),
+    accountId: text("account_id").notNull(),
+    /** Hashed. */
+    password: text("password"),
+    /** Always empty. We only need Google to say who someone is. */
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: integer("access_token_expires_at", {
+      mode: "timestamp_ms",
+    }),
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", {
+      mode: "timestamp_ms",
+    }),
+    scope: text("scope"),
+    createdAt: recordedAt("created_at"),
+    updatedAt: recordedAt("updated_at").$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index("account_user").on(table.userId),
+    unique("account_provider_account").on(table.providerId, table.accountId),
+  ],
+);
+
+/** Links we emailed that haven't been used, and Google sign-ins under way. */
+export const verification = sqliteTable(
+  "verification",
+  {
+    id: id(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: recordedAt("created_at"),
+    updatedAt: recordedAt("updated_at").$onUpdate(() => new Date()),
+  },
+  (table) => [index("verification_identifier").on(table.identifier)],
+);
+
+/** Recent tries to sign in, sign up or get an email, by IP address. */
+export const rateLimit = sqliteTable("rate_limit", {
+  id: id(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: integer("last_request").notNull(),
 });
 
 export const cardSet = sqliteTable(

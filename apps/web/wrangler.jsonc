@@ -8,8 +8,18 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
   },
-  // Opens /examples, where people check the shared messages. Not for production.
-  "vars": { "SHOW_EXAMPLES": "true" },
+  // For your machine only. The test site and the public site have their own
+  // settings below, and get their secrets from Wrangler. See the README.
+  "vars": {
+    // Opens /examples, where people check the shared messages.
+    "SHOW_EXAMPLES": "true",
+    "AUTH_SECRET": "only-for-local-development-not-a-real-secret",
+    // Cloudflare's public test keys. They accept everyone.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
+  },
+  // Keeps the emails the app would send, so your machine never sends any.
+  "kv_namespaces": [{ "binding": "LOCAL_EMAILS", "id": "local-emails" }],
   "d1_databases": [
     {
       "binding": "DB",
@@ -36,7 +46,12 @@
   // by name, so no account details are needed here. The deploy sets the address.
   "env": {
     "staging": {
-      "vars": { "SHOW_EXAMPLES": "true" },
+      // The site key is public, because it's in the page. The secrets aren't here.
+      "vars": {
+        "SHOW_EXAMPLES": "true",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAG_-yNZVDLpnBZgw",
+        "EMAIL_FROM": "hello@poniglif.com",
+      },
       "d1_databases": [
         {
           "binding": "DB",
@@ -46,7 +61,10 @@
       ],
     },
     "production": {
-      "vars": {},
+      "vars": {
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAG_-x9h5Q5t1fd5n",
+        "EMAIL_FROM": "hello@poniglif.com",
+      },
       "d1_databases": [
         {
           "binding": "DB",

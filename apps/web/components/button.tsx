@@ -1,20 +1,22 @@
 import type { ComponentProps, ReactNode } from "react";
 import { AppLink } from "./app-link";
 
-type ButtonVariant = "primary" | "secondary";
+type ButtonVariant = "primary" | "secondary" | "danger";
 
 const SHAPE =
-  "inline-flex min-h-13.5 items-center justify-center gap-2.5 rounded-full px-5.5 text-[17px] font-extrabold whitespace-nowrap transition duration-150 hover:-translate-y-0.5 active:translate-y-1.25 md:px-6.5";
+  "inline-flex min-h-13.5 items-center justify-center gap-2.5 rounded-full px-5.5 text-[17px] font-extrabold whitespace-nowrap transition duration-150 hover:-translate-y-0.5 active:translate-y-1.25 disabled:pointer-events-none disabled:opacity-50 md:px-6.5";
 
 const COLORS: Record<ButtonVariant, string> = {
   primary:
     "bg-primary text-white shadow-[0_5px_0_var(--color-primary-shadow)] hover:bg-primary-hover hover:shadow-[0_7px_0_var(--color-primary-shadow)] active:shadow-[0_0_0_var(--color-primary-shadow)]",
+  danger:
+    "bg-danger text-white shadow-[0_5px_0_var(--color-primary-shadow)] hover:shadow-[0_7px_0_var(--color-primary-shadow)] active:shadow-[0_0_0_var(--color-primary-shadow)]",
   secondary:
     "bg-surface text-ink shadow-[0_5px_0_var(--color-ink),inset_0_0_0_2.5px_var(--color-ink)] hover:shadow-[0_7px_0_var(--color-ink),inset_0_0_0_2.5px_var(--color-ink)] active:shadow-[0_0_0_var(--color-ink),inset_0_0_0_2.5px_var(--color-ink)]",
 };
 
 type Look = {
-  /** Use one primary button per screen. */
+  /** Use one primary button per screen. Danger is for deleting for good. */
   variant?: ButtonVariant;
 };
 

@@ -27,7 +27,7 @@ Then open http://localhost:3000. The API is under `/api/v1`:
 
 ## Pages and shared pieces
 
-Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the loading message, the "something went wrong" message and "page not found" without any extra code.
+Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the "something went wrong" message and "page not found" without any extra code. For the loading message, copy `collection/loading.tsx` into the page's folder. Search leaves it out, so that it works without JavaScript.
 
 - `apps/web/app/globals.css` holds every color, font and size of the page frame. Change a color there and it changes everywhere.
 - `apps/web/components` holds the shared pieces: the menu, buttons, page headings, and the messages for loading, nothing here yet and something went wrong. Each page gives the messages its own words.
@@ -35,6 +35,34 @@ Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the lo
 - Link to other pages with `AppLink` or `ButtonLink`, so the stripes play between pages.
 
 To see each message, open http://localhost:3000/examples. The test site has that page too, but the public site won't. `SHOW_EXAMPLES` in `apps/web/wrangler.jsonc` controls it.
+
+## Accounts
+
+People sign in with an email and password, or with Google. [Better Auth](https://better-auth.com) does the work, and `apps/web/server/auth.ts` holds every rule about it.
+
+On your machine, sign-up works without any keys. No email is sent. To read the emails for an address, open http://localhost:3000/local-emails?to=mika@example.com (or port 8787 with `npm run preview`) and follow the link there. The bot check always passes.
+
+"Continue with Google" shows once its keys exist. To try it, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill it in. Git ignores that file.
+
+### Private data
+
+Each collector's purchases and sales are private. In a page, `requireCollector("/this-page")` sends visitors to sign in. In an API route, `getCollector()` gives nothing when nobody is signed in. Both give you `collection`, which only reaches that collector's rows. The lint check stops pages, routes and jobs from using the private tables in any other way.
+
+### Settings and keys
+
+The test site and the public site need these. Those marked secret are [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/), never in this repository.
+
+| Name                                       | What it is                                                                        | Where             |
+| ------------------------------------------ | --------------------------------------------------------------------------------- | ----------------- |
+| `APP_URL`                                  | The site's address, used in emails                                                | Set by the deploy |
+| `AUTH_SECRET`                              | At least 32 random characters. Changing it signs everyone out                     | Secret            |
+| `TURNSTILE_SITE_KEY`                       | The public half of the bot check                                                  | `wrangler.jsonc`  |
+| `TURNSTILE_SECRET_KEY`                     | The private half                                                                  | Secret            |
+| `EMAIL_FROM`                               | The address emails come from                                                      | `wrangler.jsonc`  |
+| `PLUNK_SECRET_KEY`                         | Sends the emails with [Plunk](https://www.useplunk.com). Without it, none is sent | Secret            |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Without them, its button is hidden                                | Secret            |
+
+To use another email service, replace `apps/web/server/email/plunk.ts` and its settings.
 
 ## The database
 

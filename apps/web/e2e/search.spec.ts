@@ -2,8 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const searchBox = (page: Page) => page.getByLabel("Card name or number");
 const cards = (page: Page) => page.getByRole("main").getByRole("listitem");
-const found = (page: Page) =>
-  page.getByRole("main").getByRole("heading", { level: 2 });
+const found = (page: Page) => page.locator("#results");
 
 test("typing a name lists every printing, and the address keeps the search", async ({
   page,
