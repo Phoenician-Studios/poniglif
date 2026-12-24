@@ -19,9 +19,11 @@
   "workers_dev": false,
   "preview_urls": false,
   // The app writes its own line for each request (server/request-log.ts).
-  // Cloudflare's version would also keep visitors' IP addresses and the full URL.
+  // Cloudflare's version would also keep visitors' IP addresses. It still adds the
+  // address to our lines, so it has to remove the query string.
   "observability": {
     "enabled": true,
+    "redact_query_string": true,
     "logs": {
       "enabled": true,
       "invocation_logs": false,

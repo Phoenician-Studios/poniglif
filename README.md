@@ -59,7 +59,7 @@ The test site's database already has the sample data. Deploys never add or reset
 
 In Cloudflare, open the `poniglif-web-staging` worker and then its logs. Each request has a line with its time, page, status and request id. Errors have the same page and request id, with their type and where in the code they happened.
 
-Emails, keys, error messages and everything after `?` in an address are left out, because they can hold private details. `apps/web/server/request-log.ts` does this for everything written to the console. It can't recognize a password inside plain text, so never log one.
+Emails, keys, error messages and everything after `?` in an address are left out, because they can hold private details. `apps/web/server/request-log.ts` does this for everything written to the console. It can't recognize a password inside plain text, so never log one. Cloudflare also adds the page's address to each line, without the part after `?`, so never put a secret in the path of an address.
 
 ## Check your work
 
