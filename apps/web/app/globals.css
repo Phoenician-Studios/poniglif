@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* The app's main colors. Change a color here and it changes everywhere. */
+@theme {
+  --color-canvas: #f7f8fa;
+  --color-ink: #14213d;
+  --color-ink-muted: #4a5670;
+}
