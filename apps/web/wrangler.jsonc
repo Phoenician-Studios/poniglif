@@ -8,6 +8,8 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
   },
+  // Opens /examples, where people check the shared messages. Not for production.
+  "vars": { "SHOW_EXAMPLES": "true" },
   "d1_databases": [
     {
       "binding": "DB",
@@ -34,6 +36,7 @@
   // by name, so no account details are needed here. The deploy sets the address.
   "env": {
     "staging": {
+      "vars": { "SHOW_EXAMPLES": "true" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -43,6 +46,7 @@
       ],
     },
     "production": {
+      "vars": {},
       "d1_databases": [
         {
           "binding": "DB",
