@@ -4,6 +4,7 @@
 .wrangler/
 docs/
 next-env.d.ts
+packages/db/migrations/
 package-lock.json
 playwright-report/
 test-results/
