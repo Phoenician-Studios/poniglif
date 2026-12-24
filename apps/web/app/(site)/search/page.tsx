@@ -28,7 +28,10 @@ const SearchPage = async ({ searchParams }: PageProps<"/search">) => {
   const page = parsePage(firstOf(params.page) ?? "1");
   if (!page) notFound();
 
-  const { printings, total } = await searchPrintings(getDb(), { query, page });
+  const [{ printings, total }, isSignedIn] = await Promise.all([
+    searchPrintings(getDb(), { query, page }),
+    looksSignedIn(),
+  ]);
   if (printings.length === 0 && page > 1) notFound();
 
   const found = describeCount(total);
@@ -39,7 +42,7 @@ const SearchPage = async ({ searchParams }: PageProps<"/search">) => {
       <PageHeader title="Find any card">
         <SearchBox query={query} />
       </PageHeader>
-      {!(await looksSignedIn()) && (
+      {!isSignedIn && (
         <div className="page-width pt-5 md:pt-7.5">
           <Invite />
         </div>

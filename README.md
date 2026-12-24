@@ -27,7 +27,7 @@ Then open http://localhost:3000. The API is under `/api/v1`:
 
 ## Pages and shared pieces
 
-Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the loading message, the "something went wrong" message and "page not found" without any extra code.
+Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the "something went wrong" message and "page not found" without any extra code. For the loading message, copy `collection/loading.tsx` into the page's folder. Search leaves it out, so that it works without JavaScript.
 
 - `apps/web/app/globals.css` holds every color, font and size of the page frame. Change a color there and it changes everywhere.
 - `apps/web/components` holds the shared pieces: the menu, buttons, page headings, and the messages for loading, nothing here yet and something went wrong. Each page gives the messages its own words.
