@@ -20,8 +20,9 @@ export default defineConfig({
     { name: "phone", testIgnore: API_TESTS, use: { ...devices["Pixel 7"] } },
   ],
   // Tests the Workers build, which is what we ship. Run `npm run build` first.
+  // It gets its own database with fresh sample data, so yours isn't touched.
   webServer: {
-    command: "npm run start:worker",
+    command: "npm run start:e2e",
     url: `${baseURL}/api/v1/health`,
     reuseExistingServer: !isCi,
     timeout: 120_000,
