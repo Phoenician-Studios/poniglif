@@ -18,7 +18,7 @@ concurrency:
 jobs:
   staging:
     name: Test site
-    # Off until this repository variable is set. The README lists the steps.
+    # The infrastructure repository sets this variable. Without it, nothing deploys.
     if: vars.STAGING_HOSTNAME != '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
