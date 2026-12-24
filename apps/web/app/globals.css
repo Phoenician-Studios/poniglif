@@ -31,12 +31,19 @@
   --animate-rise: rise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
   --animate-shuffle: shuffle 1.5s infinite;
   --animate-sway: sway 3.2s ease-in-out infinite alternate;
+  --animate-deal: deal 0.7s var(--ease-spring) backwards;
   --animate-appear-late: appear 0.01s 0.3s backwards;
 
   @keyframes rise {
     from {
       opacity: 0;
       transform: translateY(60px);
+    }
+  }
+  @keyframes deal {
+    from {
+      opacity: 0;
+      transform: translateY(130px) rotate(9deg) scale(0.82);
     }
   }
   @keyframes shuffle {
@@ -199,6 +206,167 @@
         var(--color-primary-soft) 0 50%
       )
       0 0 / 34px 34px;
+  }
+
+  /* A card. Letters and corners grow with its width, whatever that is. */
+  .card-tilt {
+    perspective: 900px;
+  }
+  .card {
+    position: relative;
+    aspect-ratio: 63 / 88;
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: 5.2% / 3.8%;
+    background: var(--color-ink);
+    box-shadow: 0 10px 24px -8px #1c243359;
+    transition:
+      transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1),
+      box-shadow 0.4s;
+  }
+  .card-art {
+    position: absolute;
+    inset: 3.2% 4.4%;
+    overflow: hidden;
+    border-radius: 4% / 2.8%;
+    background: var(--color-neutral);
+  }
+  .card-art > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s var(--ease-spring);
+  }
+  .card-no-picture {
+    display: grid;
+    height: 72%;
+    place-content: center;
+    justify-items: center;
+    gap: 2cqw;
+    font-size: max(7cqw, 11px);
+  }
+  .card-no-picture > .display {
+    font-size: 11cqw;
+  }
+  .card-caption {
+    position: absolute;
+    inset: auto -1px -1px; /* or a thin line of the picture shows below it */
+    padding: 8cqw 6cqw 5.5cqw;
+    background: var(--color-ink);
+    color: #fff;
+    clip-path: polygon(0 18%, 100% 0, 100% 100%, 0 100%);
+  }
+  .card-name {
+    overflow-wrap: anywhere;
+    font-size: 9cqw;
+    line-height: 1.15;
+  }
+  .card-name-long {
+    padding-top: 3cqw;
+    font-size: 6.8cqw;
+  }
+  .card-details {
+    display: flex;
+    justify-content: space-between;
+    font-size: max(6.6cqw, 11px);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .card-rainbow,
+  .card-light {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .card-rainbow {
+    background: repeating-linear-gradient(
+        115deg,
+        #ff3b9a55 0 7%,
+        #ffd23b55 0 14%,
+        #3bffb055 0 21%,
+        #3bb8ff55 0 28%,
+        #b63bff55 0 35%
+      )
+      var(--light-x, 40%) var(--light-y, 30%) / 220% 220%;
+    mix-blend-mode: color-dodge;
+  }
+  .card-foil .card-rainbow {
+    opacity: 0.35;
+  }
+  .card-light {
+    background: radial-gradient(
+      circle at var(--light-x, 50%) var(--light-y, 50%),
+      #ffffffb3,
+      #fff0 48%
+    );
+  }
+  /* Only for a mouse. On a touch screen the card would stay tilted. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card-tilt:hover {
+      .card {
+        transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+        box-shadow: 0 30px 50px -14px #1c243380;
+        transition:
+          transform 0.07s linear,
+          box-shadow 0.4s;
+      }
+      .card-art > img {
+        transform: scale(1.09) translateY(-1%);
+      }
+      .card-rainbow {
+        opacity: 0.5;
+      }
+      .card-light {
+        opacity: 0.75;
+      }
+    }
+  }
+
+  /* Cards in rows: two on a phone, and as many as fit from there. */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(230px, 44%), 1fr));
+    gap: 28px 18px;
+  }
+  @media (width >= 48rem) {
+    .card-grid {
+      gap: 34px 26px;
+    }
+  }
+  /* Dealt one after the other. The tenth and later cards arrive together. */
+  .card-grid > li {
+    min-width: 0;
+    animation: var(--animate-deal);
+    animation-delay: 0.54s;
+  }
+  .card-grid > li:nth-child(1) {
+    animation-delay: 0s;
+  }
+  .card-grid > li:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .card-grid > li:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .card-grid > li:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  .card-grid > li:nth-child(5) {
+    animation-delay: 0.24s;
+  }
+  .card-grid > li:nth-child(6) {
+    animation-delay: 0.3s;
+  }
+  .card-grid > li:nth-child(7) {
+    animation-delay: 0.36s;
+  }
+  .card-grid > li:nth-child(8) {
+    animation-delay: 0.42s;
+  }
+  .card-grid > li:nth-child(9) {
+    animation-delay: 0.48s;
   }
 
   /* One of the stripes that cross the screen between pages. Starts off screen. */

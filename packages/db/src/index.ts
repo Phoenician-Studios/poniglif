@@ -2,6 +2,7 @@ import { type AnyD1Database, drizzle } from "drizzle-orm/d1";
 import * as schema from "./schema";
 
 export * from "./collection";
+export * from "./catalog";
 export * from "./schema";
 
 /** Wraps a Cloudflare D1 binding in typed queries. */

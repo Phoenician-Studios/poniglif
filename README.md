@@ -10,10 +10,16 @@ You need Node.js 22.19 or later. You don't need a Cloudflare account to run or t
 
 ```sh
 npm install
+npm run db:reset
 npm run dev
 ```
 
-Then open http://localhost:3000. The API is under `/api/v1`, and http://localhost:3000/api/v1/health shows whether it's up.
+`npm run db:reset` creates a local database with sample cards. [The database](#the-database) says more.
+
+Then open http://localhost:3000. The API is under `/api/v1`:
+
+- `/api/v1/health` shows whether it's up.
+- `/api/v1/printings?q=tobin` searches the catalog by card number or part of a name, like the Search page does. Every printing of a card is listed separately, 60 at a time. Add `&page=2` for the next ones.
 
 `npm run dev` uses Node.js, which reloads quickly. To see the app as Cloudflare runs it, use `npm run preview` and open http://localhost:8787.
 
@@ -25,6 +31,7 @@ Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the lo
 
 - `apps/web/app/globals.css` holds every color, font and size of the page frame. Change a color there and it changes everywhere.
 - `apps/web/components` holds the shared pieces: the menu, buttons, page headings, and the messages for loading, nothing here yet and something went wrong. Each page gives the messages its own words.
+- `CardTile` shows one printing of a card. Give it a quantity or a price and it shows them too.
 - Link to other pages with `AppLink` or `ButtonLink`, so the stripes play between pages.
 
 To see each message, open http://localhost:3000/examples. The test site has that page too, but the public site won't. `SHOW_EXAMPLES` in `apps/web/wrangler.jsonc` controls it.
@@ -39,7 +46,7 @@ npm run db:reset
 
 Run the same command whenever you want a fresh start. It deletes everything in your local database first. If the app is running, stop it before you reset and start it again after.
 
-The sample data is all made up: a few cards with several printings, one collector with a collection, and market sales dated over the last couple of months. The sales are dated from the day you reset, so reset again if they get old.
+The sample data is all made up, and so are its pictures in `apps/web/public/sample-cards`. This repository is public, so never add real card art. There are a few cards with several printings, one collector with a collection, and market sales dated over the last couple of months. The sales are dated from the day you reset, so reset again if they get old.
 
 To look at the data, run a query from `apps/web`:
 
@@ -91,4 +98,4 @@ The browser tests need Chromium, which you install once with `npm run test:e2e:i
 | `npm run lint`         | Checks the code for mistakes                                               |
 | `npm run format:check` | Checks the code style. `npm run format` fixes it                           |
 
-`npm run test:e2e` tests the Workers build. If you run it by itself, run `npm run build` first each time you change the app.
+`npm run test:e2e` tests the Workers build, with its own copy of the sample data, so your local database stays as it is. If you run it by itself, run `npm run build` first each time you change the app.

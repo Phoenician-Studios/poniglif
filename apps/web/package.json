@@ -9,6 +9,7 @@
     "preview": "npm run build && npm run start:worker",
     "start:worker": "opennextjs-cloudflare preview --port 8787",
     "typecheck": "next typegen && tsc",
+    "start:e2e": "node ../../packages/db/scripts/reset-local.mjs .wrangler/e2e && npm run start:worker -- --persist-to .wrangler/e2e",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium --only-shell"
   },

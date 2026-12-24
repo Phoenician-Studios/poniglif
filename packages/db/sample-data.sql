@@ -16,18 +16,19 @@ insert into card (number, name, type, colors, cost, power, counter, attribute, t
   ('TS02-001', 'Old Barnaby', 'character', '["Green"]', 1, 2000, 2000, 'Special', '["Teapot Isles"]', null, 5),
   ('TS02-002', 'The Drifting Teapot', 'stage', '["Green"]', 1, null, null, null, '["Teapot Isles"]', 'Your Teapot Isles characters cost 1 less.', 5);
 
--- There are no pictures yet, so image_ref stays empty.
-insert into printing (id, card_number, set_code, rarity, variant, language, provider, provider_id) values
-  ('mira-regular', 'TS01-001', 'TS01', 'L', 'Regular', 'en', 'sample', 'mira-regular'),
-  ('mira-parallel', 'TS01-001', 'TS01', 'L', 'Parallel', 'en', 'sample', 'mira-parallel'),
-  ('tobin-regular', 'TS01-002', 'TS01', 'SR', 'Regular', 'en', 'sample', 'tobin-regular'),
-  ('tobin-parallel', 'TS01-002', 'TS01', 'SR', 'Parallel', 'en', 'sample', 'tobin-parallel'),
-  ('tobin-alternate', 'TS01-002', 'TS01', 'SR', 'Alternate Art', 'en', 'sample', 'tobin-alternate'),
-  ('tobin-reprint', 'TS01-002', 'TS02', 'SR', 'Reprint', 'en', 'sample', 'tobin-reprint'),
-  ('philippa-regular', 'TS01-003', 'TS01', 'R', 'Regular', 'en', 'sample', 'philippa-regular'),
-  ('lanterns-regular', 'TS01-004', 'TS01', 'UC', 'Regular', 'en', 'sample', 'lanterns-regular'),
-  ('barnaby-regular', 'TS02-001', 'TS02', 'C', 'Regular', 'en', 'sample', 'barnaby-regular'),
-  ('teapot-regular', 'TS02-002', 'TS02', 'C', 'Regular', 'en', 'sample', 'teapot-regular');
+-- The pictures are made-up drawings in apps/web/public. Two printings have none,
+-- to show what a missing picture looks like.
+insert into printing (id, card_number, set_code, rarity, variant, language, image_ref, provider, provider_id) values
+  ('mira-regular', 'TS01-001', 'TS01', 'L', 'Regular', 'en', '/sample-cards/mira-regular.svg', 'sample', 'mira-regular'),
+  ('mira-parallel', 'TS01-001', 'TS01', 'L', 'Parallel', 'en', '/sample-cards/mira-parallel.svg', 'sample', 'mira-parallel'),
+  ('tobin-regular', 'TS01-002', 'TS01', 'SR', 'Regular', 'en', '/sample-cards/tobin-regular.svg', 'sample', 'tobin-regular'),
+  ('tobin-parallel', 'TS01-002', 'TS01', 'SR', 'Parallel', 'en', '/sample-cards/tobin-parallel.svg', 'sample', 'tobin-parallel'),
+  ('tobin-alternate', 'TS01-002', 'TS01', 'SR', 'Alternate Art', 'en', '/sample-cards/tobin-alternate.svg', 'sample', 'tobin-alternate'),
+  ('tobin-reprint', 'TS01-002', 'TS02', 'SR', 'Reprint', 'en', null, 'sample', 'tobin-reprint'),
+  ('philippa-regular', 'TS01-003', 'TS01', 'R', 'Regular', 'en', '/sample-cards/philippa-regular.svg', 'sample', 'philippa-regular'),
+  ('lanterns-regular', 'TS01-004', 'TS01', 'UC', 'Regular', 'en', '/sample-cards/lanterns-regular.svg', 'sample', 'lanterns-regular'),
+  ('barnaby-regular', 'TS02-001', 'TS02', 'C', 'Regular', 'en', '/sample-cards/barnaby-regular.svg', 'sample', 'barnaby-regular'),
+  ('teapot-regular', 'TS02-002', 'TS02', 'C', 'Regular', 'en', null, 'sample', 'teapot-regular');
 
 insert into purchase (id, user_id, printing_id, quantity, remaining_quantity, cost_cents, purchased_on, created_at) values
   -- The worked example in OP-7: 3 of these 4 copies are sold below.
