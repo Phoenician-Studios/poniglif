@@ -11,3 +11,16 @@ export const formatUsd = (cents: number): string => {
 
   return usdFormatter.format(cents / 100);
 };
+
+const AMOUNT = /^\$?\s*(\d+|\d{1,3}(?:,\d{3})+)?(?:\.(\d{1,2}))?$/;
+
+/** Reads an amount someone typed, such as "12.50" or "$1,200", as cents. */
+export const parseUsd = (text: string): number | undefined => {
+  const [, dollars, cents] = AMOUNT.exec(text.trim()) ?? [];
+  if (dollars === undefined && cents === undefined) return undefined;
+
+  const total =
+    Number((dollars ?? "0").replaceAll(",", "")) * 100 +
+    Number((cents ?? "").padEnd(2, "0"));
+  return Number.isSafeInteger(total) ? total : undefined;
+};

@@ -1,3 +1,4 @@
+import { holdingOf } from "@poniglif/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -11,14 +12,23 @@ import {
   priceLabel,
   priceSource,
 } from "../../../../components/price-text";
+import { OwnThisCard } from "../../../../components/account/invite";
+import { HoldingSummary } from "../../../../components/purchases/holding-summary";
+import { PurchaseList } from "../../../../components/purchases/purchase-list";
+import { QuickAdd } from "../../../../components/purchases/quick-add";
 import { SalesList } from "../../../../components/sales-list";
 import { searchHref } from "../../../../components/search-href";
+import { getCollector } from "../../../../server/app-auth";
 import { getDb } from "../../../../server/db";
 import { firstOf, parsePage } from "../../../../server/page-number";
 import {
   type PrintingDetails,
   getPrintingDetails,
 } from "../../../../server/printing-details";
+import {
+  addPurchase,
+  removePurchase,
+} from "../../../../server/purchase-actions";
 
 type CardPageProps = PageProps<"/cards/[printingId]">;
 
@@ -116,6 +126,8 @@ const CardPage = async ({ params, searchParams }: CardPageProps) => {
     firstOf(from.q) ?? "",
     parsePage(firstOf(from.page) ?? "1"),
   );
+  const collector = await getCollector();
+  const purchases = await collector?.collection.listPurchasesOf(printing.id);
   const hasHistory = history.some(({ priceCents }) => priceCents !== null);
 
   return (
@@ -131,9 +143,34 @@ const CardPage = async ({ params, searchParams }: CardPageProps) => {
             {cardNumber}, {variant}. {setName}, {rarity}
           </p>
           <CurrentPrice price={price} updatedOn={updatedOn} />
+          <div className="mt-6 grid gap-6.5">
+            {purchases ? (
+              <>
+                <HoldingSummary
+                  holding={holdingOf(purchases)}
+                  priceCents={price?.isCurrent ? price.priceCents : null}
+                />
+                <div className="flex">
+                  <QuickAdd
+                    printing={printing}
+                    send={addPurchase.bind(null, printing.id)}
+                  />
+                </div>
+              </>
+            ) : (
+              <OwnThisCard returnTo={cardHref(printing.id)} />
+            )}
+          </div>
         </>
       }
     >
+      {purchases && (
+        <PurchaseList
+          printingId={printing.id}
+          purchases={purchases}
+          remove={removePurchase.bind(null, printing.id)}
+        />
+      )}
       {price ? (
         <div
           className={`grid items-start gap-4.5 md:gap-7 ${hasHistory ? "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}

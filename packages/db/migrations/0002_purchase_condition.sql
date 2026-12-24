@@ -1,0 +1,1 @@
+ALTER TABLE `purchase` ADD `condition` text DEFAULT 'near_mint' NOT NULL;

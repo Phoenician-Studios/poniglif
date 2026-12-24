@@ -13,6 +13,16 @@ const toTime = (date: string): number => {
 export const toPlainDate = (time: Date): string =>
   time.toISOString().slice(0, 10);
 
+/** Kiribati gets each new day first, 14 hours before UTC. */
+const FIRST_ZONE_MS = 14 * 3_600_000;
+
+/**
+ * The newest date it already is somewhere. The server doesn't know where a
+ * collector is, so only a later date than this is in the future for everyone.
+ */
+export const latestDayAnywhere = (now: Date): string =>
+  toPlainDate(new Date(now.getTime() + FIRST_ZONE_MS));
+
 export const addDays = (date: string, days: number): string =>
   toPlainDate(new Date(toTime(date) + days * DAY_MS));
 

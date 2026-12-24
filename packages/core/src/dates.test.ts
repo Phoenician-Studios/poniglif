@@ -5,6 +5,7 @@ import {
   formatDate,
   formatRecentDate,
   toPlainDate,
+  latestDayAnywhere,
 } from "./dates";
 
 describe("plain dates", () => {
@@ -31,5 +32,16 @@ describe("plain dates", () => {
 
   it.each(["2026-02-30", "yesterday", ""])("rejects %j", (date) => {
     expect(() => addDays(date, 1)).toThrow(RangeError);
+  });
+});
+
+describe("latestDayAnywhere", () => {
+  it("is tomorrow in UTC once Kiribati has reached it", () => {
+    expect(latestDayAnywhere(new Date("2026-12-24T09:59:59Z"))).toBe(
+      "2026-12-24",
+    );
+    expect(latestDayAnywhere(new Date("2026-12-24T10:00:00Z"))).toBe(
+      "2026-12-25",
+    );
   });
 });

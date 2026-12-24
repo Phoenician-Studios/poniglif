@@ -1,3 +1,8 @@
+"use client";
+
+// A client component so the server sends each chart in one piece. In pieces,
+// React hides them with inline styles, which our security policy refuses.
+
 import {
   PRICE_DAYS,
   type PriceSummary,

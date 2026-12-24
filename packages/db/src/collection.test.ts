@@ -1,3 +1,4 @@
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   type Database,
@@ -5,6 +6,7 @@ import {
   card,
   collectionOf,
   disposal,
+  disposalAllocation,
   printing,
   purchase,
   user,
@@ -20,6 +22,35 @@ const bought = {
   quantity: 3,
   costCents: 500,
   purchasedOn: "2026-10-01",
+  condition: "near_mint",
+} as const;
+
+/** Sells copies of one purchase, the way OP-7 will. */
+const sell = async (
+  purchaseId: string,
+  quantity: number,
+  soldOn = "2026-10-20",
+) => {
+  const id = crypto.randomUUID();
+  await db.batch([
+    db.insert(disposal).values({
+      id,
+      userId: "ana",
+      printingId,
+      quantity,
+      priceCents: 1,
+      soldOn,
+    }),
+    db
+      .insert(disposalAllocation)
+      .values({ disposalId: id, purchaseId, quantity }),
+    db
+      .update(purchase)
+      .set({
+        remainingQuantity: sql`${purchase.remainingQuantity} - ${quantity}`,
+      })
+      .where(eq(purchase.id, purchaseId)),
+  ]);
 };
 
 beforeAll(async () => {
@@ -36,16 +67,18 @@ beforeAll(async () => {
     colors: ["red"],
     traits: [],
   });
-  await db.insert(printing).values({
-    id: printingId,
-    cardNumber: "TS01-001",
-    setCode: "TS01",
-    rarity: "C",
-    variant: "Regular",
-    language: "en",
-    provider: "test",
-    providerId: "1",
-  });
+  await db.insert(printing).values(
+    [printingId, "printing-2"].map((id) => ({
+      id,
+      cardNumber: "TS01-001",
+      setCode: "TS01",
+      rarity: "C",
+      variant: "Regular",
+      language: "en",
+      provider: "test",
+      providerId: id,
+    })),
+  );
 }, 60_000);
 
 afterAll(async () => {
@@ -66,12 +99,93 @@ describe("a collector's own collection", () => {
     expect(await ana.listPurchases()).toMatchObject([
       { ...bought, id, userId: "ana", remainingQuantity: 3 },
     ]);
-    expect(await ana.changePurchase(id, { costCents: 700 })).toMatchObject({
-      costCents: 700,
-      purchasedOn: "2026-10-01",
+
+    const changes = {
+      quantity: 5,
+      costCents: null,
+      purchasedOn: "2026-09-30",
+      condition: "damaged",
+    } as const;
+    expect(await ana.changePurchase(id, changes)).toMatchObject({
+      outcome: "changed",
+      purchase: { ...changes, id, remainingQuantity: 5 },
     });
-    expect(await ana.deletePurchase(id)).toBe(true);
+    expect(await ana.countCards()).toBe(5);
+
+    expect(await ana.deletePurchase(id)).toEqual({ outcome: "deleted" });
     expect(await ana.countCards()).toBe(0);
+  });
+
+  it("holds several purchases of one printing, newest first", async () => {
+    const ana = collectionOf(db, "ana");
+    const first = await ana.addPurchase(bought);
+    const free = await ana.addPurchase({
+      ...bought,
+      quantity: 1,
+      costCents: 0,
+      purchasedOn: "2026-11-01",
+    });
+    await ana.addPurchase({ ...bought, printingId: "printing-2" });
+    await sell(first.id, 1, "2026-10-25");
+    await sell(first.id, 1, "2026-10-20");
+
+    expect(await ana.listPurchasesOf(printingId)).toEqual([
+      { ...free, firstSoldOn: null },
+      { ...first, remainingQuantity: 1, firstSoldOn: "2026-10-20" },
+    ]);
+  });
+});
+
+describe("a purchase with copies already sold", () => {
+  let id: string;
+  const ana = () => collectionOf(db, "ana");
+
+  beforeEach(async () => {
+    ({ id } = await ana().addPurchase(bought));
+    await sell(id, 2, "2026-10-20");
+  });
+
+  it("can be cut to the number sold, and no further", async () => {
+    expect(
+      await ana().changePurchase(id, { ...bought, quantity: 2 }),
+    ).toMatchObject({
+      outcome: "changed",
+      purchase: { quantity: 2, remainingQuantity: 0 },
+    });
+    expect(await ana().changePurchase(id, { ...bought, quantity: 1 })).toEqual({
+      outcome: "fewer-than-sold",
+      soldQuantity: 2,
+    });
+    expect(await ana().findPurchase(id)).toMatchObject({ quantity: 2 });
+  });
+
+  it("can grow, and the new copies are all left", async () => {
+    await ana().changePurchase(id, { ...bought, quantity: 10 });
+
+    expect(await ana().findPurchase(id)).toMatchObject({
+      quantity: 10,
+      remainingQuantity: 8,
+    });
+  });
+
+  it("can't be dated after its first sale", async () => {
+    await sell(id, 1, "2026-10-25");
+    const move = (purchasedOn: string) =>
+      ana().changePurchase(id, { ...bought, purchasedOn });
+
+    expect(await move("2026-10-20")).toMatchObject({ outcome: "changed" });
+    expect(await move("2026-10-21")).toEqual({
+      outcome: "after-sale",
+      firstSoldOn: "2026-10-20",
+    });
+  });
+
+  it("can't be deleted", async () => {
+    expect(await ana().deletePurchase(id)).toEqual({
+      outcome: "has-sales",
+      firstSoldOn: "2026-10-20",
+    });
+    expect(await ana().findPurchase(id)).toBeDefined();
   });
 });
 
@@ -89,6 +203,7 @@ describe("someone else's collection", () => {
 
     expect(await ben.countCards()).toBe(0);
     expect(await ben.listPurchases()).toEqual([]);
+    expect(await ben.listPurchasesOf(printingId)).toEqual([]);
     expect(await ben.listDisposals()).toEqual([]);
     expect(await ben.findPurchase(id)).toBeUndefined();
   });
@@ -99,10 +214,10 @@ describe("someone else's collection", () => {
     const ben = collectionOf(db, "ben");
 
     expect(
-      await ben.changePurchase(before.id, { costCents: 1 }),
-    ).toBeUndefined();
-    expect(await ben.deletePurchase(before.id)).toBe(false);
-    expect(await ana.findPurchase(before.id)).toEqual(before);
+      await ben.changePurchase(before.id, { ...bought, costCents: 1 }),
+    ).toEqual({ outcome: "missing" });
+    expect(await ben.deletePurchase(before.id)).toEqual({ outcome: "missing" });
+    expect(await ana.findPurchase(before.id)).toMatchObject(before);
   });
 
   it("can't be added to by sending another collector's id", async () => {

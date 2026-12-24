@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatUsd } from "./money";
+import { formatUsd, parseUsd } from "./money";
 
 describe("formatUsd", () => {
   it.each([
@@ -17,4 +17,33 @@ describe("formatUsd", () => {
       expect(() => formatUsd(cents)).toThrow(RangeError);
     },
   );
+});
+
+describe("parseUsd", () => {
+  it.each([
+    ["12.50", 1250],
+    ["12.5", 1250],
+    ["12", 1200],
+    [".5", 50],
+    ["0", 0],
+    [" $1,200.99 ", 120_099],
+    // 1.15 * 100 isn't exactly 115.
+    ["1.15", 115],
+  ])("reads %s", (text, cents) => {
+    expect(parseUsd(text)).toBe(cents);
+  });
+
+  it.each([
+    "",
+    "$",
+    ".",
+    "-5",
+    "12.505",
+    "12,50",
+    "1e3",
+    "ten",
+    "9".repeat(20),
+  ])("doesn't guess what %s means", (text) => {
+    expect(parseUsd(text)).toBeUndefined();
+  });
 });
