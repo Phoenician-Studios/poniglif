@@ -79,7 +79,10 @@ export type DisposalDetails = Pick<
   Disposal,
   "quantity" | "priceCents" | "feeCents" | "soldOn"
 > & {
-  /** The purchase to take copies from first. Without it, the oldest is. */
+  /**
+   * The purchase to take copies from first. Without it, a new disposal starts
+   * with the oldest, and one that changes keeps its pick.
+   */
   firstPurchaseId?: string;
 };
 

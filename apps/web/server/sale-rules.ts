@@ -35,7 +35,7 @@ const saleDetails = z.object({
   /** For the whole sale. */
   feeCents: amount,
   soldOn: pastDay,
-  /** The purchase to sell copies from first. Without it, the oldest is. */
+  /** The purchase to sell copies from first. See `DisposalDetails`. */
   firstPurchaseId: z.string(PICK_NEEDED).min(1, PICK_NEEDED).optional(),
 }) satisfies z.ZodType<DisposalDetails>;
 

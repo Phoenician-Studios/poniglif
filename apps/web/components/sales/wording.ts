@@ -1,5 +1,7 @@
 import {
   type SaleProfit,
+  type RealizedProfit,
+  type UnrealizedProfit,
   formatDate,
   formatSignedUsd,
   formatUsd,
@@ -47,6 +49,34 @@ export const profitSteps = ({
   return copiesWithoutCost > 0
     ? `${steps}. ${haveNoCost(copiesWithoutCost)}`
     : steps;
+};
+
+const areLeftOut = (copies: number, which: string, total: string) =>
+  `${copiesText(copies)} ${which} ${copies === 1 ? "is" : "are"} left out of ${total}`;
+
+/** Which copies the profit totals leave out, or nothing if they have all. */
+export const leftOutTexts = (
+  unrealized: UnrealizedProfit,
+  realized: RealizedProfit,
+): string[] => {
+  const { copiesWithoutCost: noCost, copiesWithoutPrice: noPrice } = unrealized;
+  const all = noCost + noPrice;
+  const texts: string[] = [];
+
+  if (noCost > 0 && noPrice > 0) {
+    texts.push(
+      `${copiesText(all)} are left out of unrealized profit: ${noCost} with no Cost and ${noPrice} with no price.`,
+    );
+  } else if (all > 0) {
+    const which = noCost > 0 ? "with no Cost" : "with no price";
+    texts.push(`${areLeftOut(all, which, "unrealized profit")}.`);
+  }
+  if (realized.copiesWithoutCost > 0) {
+    texts.push(
+      `${areLeftOut(realized.copiesWithoutCost, "you sold with no Cost", "realized profit")}.`,
+    );
+  }
+  return texts;
 };
 
 /** What removing a sale does. */

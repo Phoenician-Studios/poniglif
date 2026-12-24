@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import type { SaleResult } from "../../server/sale-actions";
 import { RecordSale } from "./record-sale";
 import { SaleForm } from "./sale-form";
 
@@ -61,14 +62,21 @@ it("works out the profit while the form is filled in", async () => {
   expect(profit()?.textContent).toContain("Fill in the fields above first.");
 });
 
-it("starts a change with the copies that were sold", () => {
+it("starts a change with the copies that were sold", async () => {
+  const user = userEvent.setup();
+  const send = vi.fn<(form: FormData) => Promise<SaleResult>>(async () => ({
+    outcome: "missing",
+  }));
+  const pickSent = () => send.mock.lastCall?.[0].get("firstPurchaseId");
+  const save = () =>
+    user.click(screen.getByRole("button", { name: "Save changes" }));
   const sold = [{ ...owned[1]!, quantity: 1 }];
   render(
     <SaleForm
       printingId="p"
       owned={owned}
       sale={{ ...sale, copies: sold }}
-      send={vi.fn()}
+      send={send}
     />,
   );
 
@@ -78,6 +86,13 @@ it("starts a change with the copies that were sold", () => {
   );
   expect(screen.getByText("You had 3.")).toBeTruthy();
   expect(profit()?.textContent).toContain("+$4.30");
+
+  // Only a new pick is sent, so nothing else can change the copies.
+  await save();
+  expect(pickSent()).toBeNull();
+  await user.click(screen.getByLabelText(/bought Mar 3, 2026/));
+  await save();
+  expect(pickSent()).toBe("march");
 });
 
 it("says so when there's nothing to sell", () => {

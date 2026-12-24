@@ -53,11 +53,15 @@ describe("changing a sale", () => {
     const first = copiesFirstSold(withOlder, sold);
 
     expect(resellCopies(withOlder, sold, 3, first)).toEqual(sold);
+    expect(resellCopies(withOlder, sold, 3)).toEqual(sold);
     // Asking for something else picks again.
     expect(resellCopies(withOlder, sold, 3, "jan")).toEqual(
       sellCopies(withOlder, 3),
     );
     expect(resellCopies(withOlder, sold, 1, first)).toEqual(
+      sellCopies(withOlder, 1, first),
+    );
+    expect(resellCopies(withOlder, sold, 1)).toEqual(
       sellCopies(withOlder, 1, first),
     );
   });

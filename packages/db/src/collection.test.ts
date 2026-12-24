@@ -24,12 +24,14 @@ const bought = {
   condition: "near_mint",
 } as const;
 
-const sell = (
+const sell = async (
   firstPurchaseId: string,
   quantity: number,
   soldOn = "2026-10-20",
-) =>
-  collectionOf(db, "ana").addDisposal({
+) => {
+  const ana = collectionOf(db, "ana");
+  const { printingId } = (await ana.findPurchase(firstPurchaseId))!;
+  const { outcome } = await ana.addDisposal({
     printingId,
     quantity,
     priceCents: 1,
@@ -37,6 +39,8 @@ const sell = (
     soldOn,
     firstPurchaseId,
   });
+  expect(outcome).toBe("saved");
+};
 
 beforeAll(async () => {
   ({ db, close } = await openEmptyDatabase());

@@ -288,6 +288,17 @@ describe("changing a disposal", () => {
     expect(await remaining(first, second)).toEqual([2, 1]);
   });
 
+  it("keeps its copies without a new pick, whatever was bought since", async () => {
+    const { id, copies } = await sell({ firstPurchaseId: second });
+    await buy(2, 100, "2026-01-01");
+
+    expect(
+      await ana.changeDisposal(id, { ...sale, priceCents: 1200 }),
+    ).toMatchObject({ outcome: "saved", disposal: { priceCents: 1200 } });
+    const saved = await ana.findDisposal(id);
+    expect(copiesOf(saved!.copies)).toEqual(copiesOf(copies));
+  });
+
   it("can use its own copies again, and no more than that", async () => {
     const { id } = await sell();
 

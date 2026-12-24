@@ -60,6 +60,7 @@ export const SaleForm = ({
   const today = useSyncExternalStore(never, localToday, () => undefined);
   const { result, errors, isSending, onSubmit } = useCheckedForm(
     async (form: FormData) => {
+      if (!newPickId) form.delete("firstPurchaseId");
       const answer = await send(form);
       if (answer.outcome === "saved") onSaved?.(answer.profit);
       return answer;
@@ -69,14 +70,15 @@ export const SaleForm = ({
   const [quantity, setQuantity] = useState(String(sale?.quantity ?? 1));
   const [price, setPrice] = useState(dollars(sale?.priceCents));
   const [fees, setFees] = useState(dollars(sale?.feeCents));
-  const [pickedId, setPickedId] = useState(
-    sale && copiesFirstSold(owned, sale.copies),
-  );
+  const [pickedId, setPickedId] = useState<string>();
   const ownedQuantity = owned.reduce((sum, copies) => sum + copies.quantity, 0);
   // Copies can be gone after the page updates, so a pick may not count.
-  const firstId = (
-    owned.find(({ purchaseId }) => purchaseId === pickedId) ?? owned[0]
-  )?.purchaseId;
+  const isOwned = (id: string | undefined) =>
+    owned.some(({ purchaseId }) => purchaseId === id);
+  const usualId = sale && copiesFirstSold(owned, sale.copies);
+  const firstId = [pickedId, usualId].find(isOwned) ?? owned[0]?.purchaseId;
+  // Without a new pick, a sale keeps its copies, whatever was bought since.
+  const newPickId = firstId === usualId ? undefined : firstId;
 
   const profitNow = () => {
     const copiesSold = /^\d+$/.test(quantity.trim()) ? Number(quantity) : 0;
@@ -86,7 +88,7 @@ export const SaleForm = ({
       return undefined;
     }
     const copies = sale
-      ? resellCopies(owned, sale.copies, copiesSold, firstId)
+      ? resellCopies(owned, sale.copies, copiesSold, newPickId)
       : sellCopies(owned, copiesSold, firstId);
     return (
       copies &&

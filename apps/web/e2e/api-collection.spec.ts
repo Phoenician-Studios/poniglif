@@ -17,6 +17,12 @@ test("a collector's holdings through the API", async ({ page }) => {
     total: 0,
     copies: 0,
     valueCents: null,
+    unrealized: {
+      profitCents: 0,
+      copiesWithoutCost: 0,
+      copiesWithoutPrice: 0,
+    },
+    realized: { profitCents: 0, copiesWithoutCost: 0 },
     page: 1,
     pageSize: 60,
   });
@@ -34,7 +40,12 @@ test("a collector's holdings through the API", async ({ page }) => {
 
   // The sample sales of this card average $12.00 without the unusual one.
   const all = await (await request.get(COLLECTION)).json();
-  expect(all).toMatchObject({ total: 2, copies: 4, valueCents: 3600 });
+  expect(all).toMatchObject({
+    total: 2,
+    copies: 4,
+    valueCents: 3600,
+    unrealized: { profitCents: 1500, copiesWithoutPrice: 1 },
+  });
   expect(all.holdings).toMatchObject([
     {
       printing: { id: "tobin-regular", name: "Tobin Reed" },
@@ -62,4 +73,25 @@ test("a collector's holdings through the API", async ({ page }) => {
   for (const query of ["?sort=color", "?page=0"]) {
     expect((await request.get(COLLECTION + query)).status()).toBe(400);
   }
+
+  const sold = await request.post("/api/v1/disposals", {
+    data: {
+      printingId: "tobin-regular",
+      quantity: 3,
+      priceCents: 1000,
+      feeCents: 50,
+      soldOn: "2026-08-22",
+    },
+  });
+  expect(sold.status()).toBe(201);
+  expect(await (await request.get(COLLECTION)).json()).toMatchObject({
+    total: 1,
+    valueCents: null,
+    unrealized: {
+      profitCents: null,
+      copiesWithoutCost: 0,
+      copiesWithoutPrice: 1,
+    },
+    realized: { profitCents: 850, copiesWithoutCost: 0 },
+  });
 });

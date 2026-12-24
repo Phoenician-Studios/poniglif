@@ -7,6 +7,12 @@ const names = (page: Page) => tiles(page).getByRole("heading");
 const sortBy = (page: Page, name: RegExp) =>
   page.getByRole("group", { name: "Sort by" }).getByRole("link", { name });
 
+const total = (page: Page, name: string) =>
+  page
+    .locator("dl > div")
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .getByRole("definition");
+
 /** From the first added to the last. */
 const PURCHASES = [
   ["tobin-regular", 2, 800],
@@ -44,6 +50,14 @@ test("a collector sees every card, sorts them and comes back from one", async ({
   await expect(heading(page)).toHaveText("4 cards, 8 copies");
   // 2 at $12.00, 1 at $87.00 and 4 at $0.25. One has no price.
   await expect(page.getByRole("main")).toContainText("$112.00");
+  // 2 copies gain $4.00 each, and 1 loses $8.00. Nothing is sold yet.
+  await expect(total(page, "Unrealized profit")).toHaveText("$0.00");
+  await expect(total(page, "Realized profit")).toHaveText("$0.00");
+  await expect(
+    page.getByText(
+      "5 copies are left out of unrealized profit: 4 with no Cost and 1 with no price.",
+    ),
+  ).toBeVisible();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
     "4 cards, 8 copies. Sorted by: Most valuable",
   );
@@ -87,6 +101,48 @@ test("a collector sees every card, sorts them and comes back from one", async ({
   await expect(page.getByRole("main")).toContainText("$112.00");
 });
 
+test("the totals follow what a collector sells", async ({ page }) => {
+  await signUp(page);
+  const buy = (printingId: string, costCents: number | null) =>
+    page.request.post("/api/v1/purchases", {
+      data: { printingId, quantity: 1, costCents, purchasedOn: "2026-03-14" },
+    });
+  const sell = (printingId: string) =>
+    page.request.post("/api/v1/disposals", {
+      data: {
+        printingId,
+        quantity: 1,
+        priceCents: 1000,
+        feeCents: 125,
+        soldOn: "2026-08-22",
+      },
+    });
+  await buy("tobin-regular", 1500);
+  await buy("tobin-parallel", 500);
+  await buy("barnaby-regular", null);
+  await sell("tobin-parallel");
+  await sell("barnaby-regular");
+
+  await page.goto("/collection");
+  await expect(total(page, "Unrealized profit")).toHaveText("−$3.00");
+  await expect(total(page, "Realized profit")).toHaveText("+$3.75");
+  await expect(
+    page.getByText(
+      "1 copy you sold with no Cost is left out of realized profit.",
+    ),
+  ).toBeVisible();
+
+  await sell("tobin-regular");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "You sold every card" }),
+  ).toBeVisible();
+  // $3.75, less the $6.25 lost on the last one.
+  await expect(page.getByRole("main")).toContainText(
+    "Your realized profit is −$2.50.",
+  );
+});
+
 test("an address with a page that doesn't exist says so", async ({ page }) => {
   await signUp(page);
   await addPurchases(page);
@@ -114,7 +170,11 @@ test("the collection fits every width and breaks no rule", async ({ page }) => {
   for (const width of [320, 390, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const { fits, rows, covered } = await page.evaluate(() => ({
-      covered: [...document.querySelectorAll("header h1, header h1 + div p")]
+      covered: [
+        ...document.querySelectorAll(
+          "header h1, header h1 + div p, header dl > div",
+        ),
+      ]
         .map((words) => {
           const range = document.createRange();
           range.selectNodeContents(words.firstElementChild ?? words);

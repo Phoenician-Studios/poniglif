@@ -1,6 +1,7 @@
 import { saleProfitOf } from "@poniglif/core";
 import { expect, it } from "vitest";
 import {
+  leftOutTexts,
   profitSteps,
   realizedText,
   removalText,
@@ -37,6 +38,30 @@ it("says which copies the profit leaves out", () => {
   expect(profitSteps(saleProfitOf({ ...sale, copies: [unknown] }))).toBe(
     "1 copy has no Cost, so it’s left out.",
   );
+});
+
+it("says which copies the totals leave out", () => {
+  const texts = (noCost: number, noPrice: number, soldWithoutCost: number) =>
+    leftOutTexts(
+      {
+        profitCents: 0,
+        copiesWithoutCost: noCost,
+        copiesWithoutPrice: noPrice,
+      },
+      { profitCents: 0, copiesWithoutCost: soldWithoutCost },
+    );
+
+  expect(texts(0, 0, 0)).toEqual([]);
+  expect(texts(1, 1, 0)).toEqual([
+    "2 copies are left out of unrealized profit: 1 with no Cost and 1 with no price.",
+  ]);
+  expect(texts(1, 0, 3)).toEqual([
+    "1 copy with no Cost is left out of unrealized profit.",
+    "3 copies you sold with no Cost are left out of realized profit.",
+  ]);
+  expect(texts(0, 4, 0)).toEqual([
+    "4 copies with no price are left out of unrealized profit.",
+  ]);
 });
 
 it("says what removing a sale does", () => {

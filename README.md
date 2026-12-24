@@ -21,7 +21,7 @@ Then open http://localhost:3000. The API is under `/api/v1`:
 - `/api/v1/health` shows whether it's up.
 - `/api/v1/printings?q=tobin` searches the catalog by card number or part of a name, like the Search page does. Every printing of a card is listed separately, 60 at a time. Add `&page=2` for the next ones.
 - `/api/v1/printings/tobin-regular` gives one printing with its price, its sales and its price on each of the last 90 days.
-- `/api/v1/collection` lists the cards you own once you're signed in, with their cost, value and gain, 60 at a time. Add `?sort=gain`, `newest` or `name` for another order, and `page=2` for the next ones.
+- `/api/v1/collection` lists the cards you own once you're signed in, with their cost, value and gain, 60 at a time, and your total value and profit. Add `?sort=gain`, `newest` or `name` for another order, and `page=2` for the next ones.
 - `/api/v1/purchases` lists your own purchases once you're signed in, and adds one with `POST`. `/api/v1/purchases/<id>` reads, replaces (`PUT`) or removes (`DELETE`) one. Send JSON.
 - `/api/v1/disposals` does the same for your sales. Each one says which purchases its copies came from, and its profit. `?printingId=tobin-regular` lists one printing's sales.
 
@@ -82,7 +82,7 @@ Copies that were already sold stay put: a purchase can't get fewer copies than w
 
 The code calls a collector's own sale a disposal, because "sale" already means one on the market that sets a price. It holds a number of copies, the price of each copy, the total fees and a date. `apps/web/server/sale-rules.ts` holds these rules, and both the form and the API use them.
 
-The oldest copies are sold first, unless the collector picks another purchase to start with. Then the rest come from the oldest. The copies a sale took are stored with it, so adding an older purchase later doesn't change past profit. Nobody can sell more copies than they own, or sell a copy before they bought it. The database checks this in the same step as the change.
+The oldest copies are sold first, unless the collector picks another purchase to start with. Then the rest come from the oldest. A sale that changes keeps its copies, unless the number or that pick changes. The copies a sale took are stored with it, so adding an older purchase later doesn't change past profit. Nobody can sell more copies than they own, or sell a copy before they bought it. The database checks this in the same step as the change.
 
 `packages/core/src/profit.ts` works out profit:
 

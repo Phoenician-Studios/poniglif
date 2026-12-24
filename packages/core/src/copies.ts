@@ -53,16 +53,19 @@ export const copiesFirstSold = (
   )?.purchaseId ?? sold[0]?.purchaseId;
 
 /**
- * Chooses the copies again for a sale that changes. If neither the number nor
- * the pick is different, the sale keeps its copies, so its profit can't change
- * because of purchases added later.
+ * Chooses the copies again for a sale that changes. Leave out `firstId` if the
+ * collector didn't pick others: with the same number, the sale then keeps its
+ * copies, so its profit can't change because of purchases added later.
  */
 export const resellCopies = <C extends Copies>(
   owned: readonly C[],
   sold: readonly C[],
   quantity: number,
-  firstId = owned[0]?.purchaseId,
-): C[] | undefined =>
-  quantity === count(sold) && firstId === copiesFirstSold(owned, sold)
+  firstId?: string,
+): C[] | undefined => {
+  const usualId = copiesFirstSold(owned, sold);
+  const isSamePick = firstId === undefined || firstId === usualId;
+  return isSamePick && quantity === count(sold)
     ? [...sold]
-    : sellCopies(owned, quantity, firstId);
+    : sellCopies(owned, quantity, firstId ?? usualId);
+};
