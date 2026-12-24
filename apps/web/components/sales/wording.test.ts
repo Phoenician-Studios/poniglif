@@ -7,6 +7,7 @@ import {
   removalText,
   saleNote,
   saleTitle,
+  soldOutText,
 } from "./wording";
 
 const sale = {
@@ -62,6 +63,18 @@ it("says which copies the totals leave out", () => {
   expect(texts(0, 4, 0)).toEqual([
     "4 copies with no price are left out of unrealized profit.",
   ]);
+});
+
+it("says what selling everything made", () => {
+  expect(soldOutText({ profitCents: 375, copiesWithoutCost: 0 })).toBe(
+    "Your realized profit is +$3.75.",
+  );
+  expect(soldOutText({ profitCents: -250, copiesWithoutCost: 1 })).toBe(
+    "Your realized profit is −$2.50. 1 copy you sold with no Cost is left out of realized profit.",
+  );
+  expect(soldOutText({ profitCents: null, copiesWithoutCost: 2 })).toContain(
+    "isn’t known",
+  );
 });
 
 it("says what removing a sale does", () => {

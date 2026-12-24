@@ -1,8 +1,4 @@
-import {
-  type CollectionSort,
-  formatSignedUsd,
-  sortHoldings,
-} from "@poniglif/core";
+import { type CollectionSort, sortHoldings } from "@poniglif/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Announcement } from "../../../components/announcement";
@@ -19,7 +15,7 @@ import { EmptyMessage } from "../../../components/messages";
 import { Pager } from "../../../components/pager";
 import { NO_PRICE } from "../../../components/purchases/holding-summary";
 import { copiesText } from "../../../components/purchases/wording";
-import { leftOutTexts } from "../../../components/sales/wording";
+import { leftOutTexts, soldOutText } from "../../../components/sales/wording";
 import { requireCollector } from "../../../server/app-auth";
 import {
   type CollectionDetails,
@@ -94,11 +90,7 @@ const CollectionPage = async ({ searchParams }: PageProps<"/collection">) => {
     return (
       <EmptyMessage
         title="You sold every card"
-        text={
-          realized.profitCents === null
-            ? "Your realized profit isn’t known, because the copies you sold have no Cost."
-            : `Your realized profit is ${formatSignedUsd(realized.profitCents)}.`
-        }
+        text={soldOutText(realized)}
         actions={<AddCard />}
       />
     );

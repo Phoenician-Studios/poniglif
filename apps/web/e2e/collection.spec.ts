@@ -139,7 +139,7 @@ test("the totals follow what a collector sells", async ({ page }) => {
   ).toBeVisible();
   // $3.75, less the $6.25 lost on the last one.
   await expect(page.getByRole("main")).toContainText(
-    "Your realized profit is −$2.50.",
+    "Your realized profit is −$2.50. 1 copy you sold with no Cost is left out",
   );
 });
 

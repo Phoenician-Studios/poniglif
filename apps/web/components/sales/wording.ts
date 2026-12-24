@@ -54,6 +54,9 @@ export const profitSteps = ({
 const areLeftOut = (copies: number, which: string, total: string) =>
   `${copiesText(copies)} ${which} ${copies === 1 ? "is" : "are"} left out of ${total}`;
 
+const soldWithoutCost = (copies: number) =>
+  `${areLeftOut(copies, "you sold with no Cost", "realized profit")}.`;
+
 /** Which copies the profit totals leave out, or nothing if they have all. */
 export const leftOutTexts = (
   unrealized: UnrealizedProfit,
@@ -72,11 +75,23 @@ export const leftOutTexts = (
     texts.push(`${areLeftOut(all, which, "unrealized profit")}.`);
   }
   if (realized.copiesWithoutCost > 0) {
-    texts.push(
-      `${areLeftOut(realized.copiesWithoutCost, "you sold with no Cost", "realized profit")}.`,
-    );
+    texts.push(soldWithoutCost(realized.copiesWithoutCost));
   }
   return texts;
+};
+
+/** What a collector who sold everything made. */
+export const soldOutText = ({
+  profitCents,
+  copiesWithoutCost,
+}: RealizedProfit): string => {
+  if (profitCents === null) {
+    return "Your realized profit isn’t known, because the copies you sold have no Cost.";
+  }
+  const total = `Your realized profit is ${formatSignedUsd(profitCents)}.`;
+  return copiesWithoutCost > 0
+    ? `${total} ${soldWithoutCost(copiesWithoutCost)}`
+    : total;
 };
 
 /** What removing a sale does. */
