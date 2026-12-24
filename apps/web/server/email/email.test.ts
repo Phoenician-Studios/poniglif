@@ -100,7 +100,7 @@ describe("the messages", () => {
     [resetPasswordMessage(link), "Reset your Poniglif password"],
   ])("have the link and say how long it works", (email, subject) => {
     expect(email.subject).toBe(subject);
-    expect(email.html).toContain(`href="${link.replace("&", "&amp;")}"`);
+    expect(email.html).toContain(`href="${link.replaceAll("&", "&amp;")}"`);
     expect(email.html).toContain("works once and expires in 1 hour");
   });
 });

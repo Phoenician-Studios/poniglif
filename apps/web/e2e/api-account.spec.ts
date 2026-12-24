@@ -9,7 +9,7 @@ test("the site only runs its own scripts", async ({ request }) => {
   expect(await policy()).not.toBe(first);
 
   const html = await (await request.get("/sign-in")).text();
-  const scripts = html.match(/<script\b[^>]*>/g) ?? [];
+  const scripts = html.match(/<script\b[^>]*>/gi) ?? [];
   expect(scripts.length).toBeGreaterThan(0);
   expect(scripts.filter((tag) => !/ nonce="[^"]+"/.test(tag))).toEqual([]);
 });
