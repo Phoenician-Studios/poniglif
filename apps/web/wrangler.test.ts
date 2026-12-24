@@ -41,3 +41,10 @@ describe.each([
     expect(settings.routes ?? []).toEqual([]);
   });
 });
+
+it.each([
+  ["staging", { SHOW_EXAMPLES: "true" }],
+  ["production", {}],
+])("the %s settings show the examples only for testing", (env, vars) => {
+  expect(unstable_readConfig({ config, env }).vars).toEqual(vars);
+});
