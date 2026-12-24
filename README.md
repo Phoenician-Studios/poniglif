@@ -36,6 +36,34 @@ Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the lo
 
 To see each message, open http://localhost:3000/examples. The test site has that page too, but the public site won't. `SHOW_EXAMPLES` in `apps/web/wrangler.jsonc` controls it.
 
+## Accounts
+
+People sign in with an email and password, or with Google. [Better Auth](https://better-auth.com) does the work, and `apps/web/server/auth.ts` holds every rule about it.
+
+On your machine, sign-up works without any keys. No email is sent. To read the emails for an address, open http://localhost:3000/local-emails?to=mika@example.com (or port 8787 with `npm run preview`) and follow the link there. The bot check always passes.
+
+"Continue with Google" shows once its keys exist. To try it, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill it in. Git ignores that file.
+
+### Private data
+
+Each collector's purchases and sales are private. In a page, `requireCollector("/this-page")` sends visitors to sign in. In an API route, `getCollector()` gives nothing when nobody is signed in. Both give you `collection`, which only reaches that collector's rows. The lint check stops pages, routes and jobs from using the private tables in any other way.
+
+### Settings and keys
+
+The test site and the public site need these. Those marked secret are [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/), never in this repository.
+
+| Name                                       | What it is                                                                        | Where             |
+| ------------------------------------------ | --------------------------------------------------------------------------------- | ----------------- |
+| `APP_URL`                                  | The site's address, used in emails                                                | Set by the deploy |
+| `AUTH_SECRET`                              | At least 32 random characters. Changing it signs everyone out                     | Secret            |
+| `TURNSTILE_SITE_KEY`                       | The public half of the bot check                                                  | `wrangler.jsonc`  |
+| `TURNSTILE_SECRET_KEY`                     | The private half                                                                  | Secret            |
+| `EMAIL_FROM`                               | The address emails come from                                                      | `wrangler.jsonc`  |
+| `PLUNK_SECRET_KEY`                         | Sends the emails with [Plunk](https://www.useplunk.com). Without it, none is sent | Secret            |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Without them, its button is hidden                                | Secret            |
+
+To use another email service, replace `apps/web/server/email/plunk.ts` and its settings.
+
 ## The database
 
 The app uses [Cloudflare D1](https://developers.cloudflare.com/d1/), a SQLite database. On your machine it's a local file, so you don't need a Cloudflare account. To create it and fill it with sample data, run:

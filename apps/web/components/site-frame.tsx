@@ -1,11 +1,8 @@
-import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { looksSignedIn } from "../server/looks-signed-in";
 import { AppLink } from "./app-link";
 import { MainMenu } from "./main-menu";
 import { PageWipe } from "./page-wipe";
-
-/** The end of its name. The start depends on whether the site is secure. */
-const SESSION_COOKIE = "poniglif.session_token";
 
 const Logo = () => (
   <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true">
@@ -34,14 +31,8 @@ const Logo = () => (
   </svg>
 );
 
-/** Only picks the link. Every private page checks who is signed in itself. */
-const AccountLink = async () => {
-  const isSignedIn = (await cookies())
-    .getAll()
-    .some(({ name }) => name.endsWith(SESSION_COOKIE));
-
-  return isSignedIn ? <YourAccount /> : <SignIn />;
-};
+const AccountLink = async () =>
+  (await looksSignedIn()) ? <YourAccount /> : <SignIn />;
 
 const SignIn = () => (
   <AppLink

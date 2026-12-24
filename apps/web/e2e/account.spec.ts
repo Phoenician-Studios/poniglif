@@ -41,6 +41,8 @@ test("signed-out visitors can search but not open a collection", async ({
 }) => {
   await page.goto("/search");
   await expect(heading(page, "Find any card")).toBeVisible();
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(heading(page, "Create an account")).toBeVisible();
 
   await page.goto("/collection");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fcollection$/);
@@ -127,11 +129,11 @@ test("the pages for signing in fit every screen and break no rule", async ({
   });
   await signUp(page);
   const check = async (paths: string[]) => {
-    for (const width of [320, 390, 768, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      for (const path of paths) {
-        await page.goto(path);
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    for (const path of paths) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      for (const width of [320, 390, 768, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
         const fits = await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,
         );
@@ -143,6 +145,7 @@ test("the pages for signing in fit every screen and break no rule", async ({
   await check(["/account"]);
   await page.context().clearCookies();
   await check([
+    "/search?q=tobin",
     "/sign-in?message=signed-out",
     "/create-account",
     "/reset-password",

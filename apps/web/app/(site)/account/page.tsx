@@ -8,6 +8,7 @@ import {
 } from "../../../components/account/account-actions";
 import { Notice } from "../../../components/account/notice";
 import { TextLink } from "../../../components/account/text-link";
+import { Box, BoxHeading } from "../../../components/box";
 import { PageHeader } from "../../../components/page-header";
 import { getAuth, requireCollector } from "../../../server/app-auth";
 
@@ -83,20 +84,6 @@ const AccountPage = async ({ searchParams }: PageProps<"/account">) => {
     </>
   );
 };
-
-type BoxProps = {
-  children: ReactNode;
-};
-
-const Box = ({ children }: BoxProps) => (
-  <section className="grid min-w-0 animate-rise gap-4.5 rounded-box bg-surface px-5 py-6 md:px-8 md:py-7.5">
-    {children}
-  </section>
-);
-
-const BoxHeading = ({ children }: BoxProps) => (
-  <h2 className="display text-[21px] md:text-2xl">{children}</h2>
-);
 
 type SignInWayProps = {
   name: string;

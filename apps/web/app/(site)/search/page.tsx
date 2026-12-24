@@ -1,6 +1,7 @@
 import { PRINTINGS_PER_PAGE, searchPrintings } from "@poniglif/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Invite } from "../../../components/account/invite";
 import { Announcement } from "../../../components/announcement";
 import { ButtonLink, ButtonRow } from "../../../components/button";
 import { CardTile } from "../../../components/card-tile";
@@ -8,6 +9,7 @@ import { PageHeader } from "../../../components/page-header";
 import { SearchBox } from "../../../components/search-box";
 import { searchHref } from "../../../components/search-href";
 import { getDb } from "../../../server/db";
+import { looksSignedIn } from "../../../server/looks-signed-in";
 import { parsePage } from "../../../server/page-number";
 
 export const metadata: Metadata = { title: "Search" };
@@ -37,6 +39,11 @@ const SearchPage = async ({ searchParams }: PageProps<"/search">) => {
       <PageHeader title="Find any card">
         <SearchBox query={query} />
       </PageHeader>
+      {!(await looksSignedIn()) && (
+        <div className="page-width pt-5 md:pt-7.5">
+          <Invite />
+        </div>
+      )}
       <section aria-labelledby="results" className="page-width">
         <Announcement text={query ? `${found} for ${query}` : found} />
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pt-5.5 pb-6 md:pt-8.5">
