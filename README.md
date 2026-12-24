@@ -43,6 +43,28 @@ To change the tables:
 2. Run `npm run db:generate -- --name what_changed`. It writes a new SQL migration in `packages/db/migrations`. Never edit a migration that's already merged.
 3. Update `packages/db/sample-data.sql` if needed, then run `npm run db:reset`.
 
+## The test site
+
+Merging to `main` updates the database and deploys the private test site, once it's turned on. `.github/workflows/deploy.yml` does it, then checks that someone outside the team can't open the site.
+
+To turn it on:
+
+1. Apply the setup in the private infrastructure repository. It creates the database and the team sign-in in front of the site.
+2. In this repository's settings, create an environment called `staging` that only `main` can use. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token needs to edit Workers, D1 and the domain's Workers routes, and nothing else.
+3. Add a repository variable called `STAGING_HOSTNAME`, with the site's address and no `https://`. Until it exists, every deploy is skipped.
+4. Run the "Deploy the test site" workflow, or merge something.
+5. To add the sample data, run this once from `apps/web`, signed in to the right Cloudflare account:
+
+   ```sh
+   npx wrangler d1 execute DB --remote --env staging --file ../../packages/db/sample-data.sql
+   ```
+
+### Logs
+
+In Cloudflare, open the `poniglif-web-staging` worker and then its logs. Each request has a line with its time, page, status and request id. Errors have the same page and request id, with their type and where in the code they happened.
+
+Emails, keys, error messages and everything after `?` in an address are left out, because they can hold private details. `apps/web/server/request-log.ts` does this for everything written to the console. It can't recognize a password inside plain text, so never log one.
+
 ## Check your work
 
 ```sh
