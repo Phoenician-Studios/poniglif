@@ -18,6 +18,8 @@
   --color-loss: #f0d3bc; /* loss, always with a down arrow */
   --color-neutral: #e6e7ea; /* no price or no Cost */
   --color-danger: #a83a36; /* error messages and removing things */
+  --color-line: #e2e0da; /* thin lines in a chart */
+  --color-mark: #7e8ca6; /* the dots in a chart */
   --color-stripe-gold: #ebc46c; /* the stripes between pages */
   --color-stripe-sky: #9cc3d8;
 
@@ -321,6 +323,19 @@
       .card-light {
         opacity: 0.75;
       }
+    }
+  }
+
+  /* The colored background behind the top of a card's page. */
+  .card-page-foil {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 430px;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 110px), 0 100%);
+  }
+  @media (width >= 48rem) {
+    .card-page-foil {
+      height: 560px;
     }
   }
 

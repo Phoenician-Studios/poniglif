@@ -3,17 +3,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Announcement } from "../../../components/announcement";
 import { ButtonLink, ButtonRow } from "../../../components/button";
+import { cardHref } from "../../../components/card-href";
 import { CardTile } from "../../../components/card-tile";
 import { PageHeader } from "../../../components/page-header";
 import { SearchBox } from "../../../components/search-box";
 import { searchHref } from "../../../components/search-href";
 import { getDb } from "../../../server/db";
-import { parsePage } from "../../../server/page-number";
+import { firstOf, parsePage } from "../../../server/page-number";
 
 export const metadata: Metadata = { title: "Search" };
-
-const firstOf = (value: string | string[] | undefined) =>
-  Array.isArray(value) ? value[0] : value;
 
 const describeCount = (total: number) => {
   if (total === 0) return "No cards found";
@@ -57,7 +55,10 @@ const SearchPage = async ({ searchParams }: PageProps<"/search">) => {
         <ul className="card-grid">
           {printings.map((printing) => (
             <li key={printing.id}>
-              <CardTile printing={printing} />
+              <CardTile
+                printing={printing}
+                href={cardHref(printing.id, { query, page })}
+              />
             </li>
           ))}
         </ul>
