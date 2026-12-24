@@ -5,6 +5,7 @@ import { Announcement } from "../../../components/announcement";
 import { ButtonLink, ButtonRow } from "../../../components/button";
 import { collectionHref, parseSort } from "../../../components/collection-href";
 import { HoldingTile } from "../../../components/collection/holding-tile";
+import { ProfitTotals } from "../../../components/collection/profit-totals";
 import { ShuffleGrid } from "../../../components/collection/shuffle-grid";
 import { SortLinks, sortName } from "../../../components/collection/sort-links";
 import { TopCards } from "../../../components/collection/top-cards";
@@ -15,6 +16,7 @@ import { EmptyMessage } from "../../../components/messages";
 import { Pager } from "../../../components/pager";
 import { NO_PRICE } from "../../../components/purchases/holding-summary";
 import { copiesText } from "../../../components/purchases/wording";
+import { leftOutTexts, soldOutText } from "../../../components/sales/wording";
 import { requireCollector } from "../../../server/app-auth";
 import {
   type CollectionDetails,
@@ -38,7 +40,13 @@ type CollectionTopProps = CollectionDetails & {
   from: { sort: CollectionSort; page: number };
 };
 
-const CollectionTop = ({ holdings, valueCents, from }: CollectionTopProps) => {
+const CollectionTop = ({
+  holdings,
+  valueCents,
+  unrealized,
+  realized,
+  from,
+}: CollectionTopProps) => {
   const best = sortHoldings(
     holdings.map((holding) => ({ ...holding, valueCents: holding.priceCents })),
     "value",
@@ -52,7 +60,7 @@ const CollectionTop = ({ holdings, valueCents, from }: CollectionTopProps) => {
           <h1 className="display text-[22px] md:text-[30px]">
             Your cards are worth
           </h1>
-          <div className="mt-1.5 mb-5 md:mb-7">
+          <div className="mt-1.5 mb-4 md:mb-5">
             {valueCents === null ? (
               <p className="display text-[clamp(34px,10.6vw,40px)] md:text-[clamp(40px,5.7vw,72px)]">
                 {NO_PRICE}
@@ -60,6 +68,9 @@ const CollectionTop = ({ holdings, valueCents, from }: CollectionTopProps) => {
             ) : (
               <TotalValue cents={valueCents} />
             )}
+          </div>
+          <div className="mb-5 md:mb-7">
+            <ProfitTotals unrealized={unrealized} realized={realized} />
           </div>
           <ButtonRow>
             <StartButtons />
@@ -82,7 +93,16 @@ const CollectionPage = async ({ searchParams }: PageProps<"/collection">) => {
   if (!page) notFound();
 
   const details = await getCollectionDetails(collection, sort);
-  const { holdings, copies } = details;
+  const { holdings, copies, unrealized, realized, hasSales } = details;
+  if (holdings.length === 0 && hasSales) {
+    return (
+      <EmptyMessage
+        title="You sold every card"
+        text={soldOutText(realized)}
+        actions={<StartButtons />}
+      />
+    );
+  }
   if (holdings.length === 0) {
     return (
       <EmptyMessage
@@ -134,6 +154,11 @@ const CollectionPage = async ({ searchParams }: PageProps<"/collection">) => {
           lastPage={lastPage}
           hrefOf={(number) => collectionHref(sort, number)}
         />
+        <div className="mt-8 grid gap-1.5 font-semibold text-ink-muted">
+          {leftOutTexts(unrealized, realized).map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+        </div>
       </section>
     </>
   );

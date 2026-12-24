@@ -41,10 +41,8 @@ export const GET = async (request: Request): Promise<Response> =>
       return refuse(400, "page must be a whole number, starting at 1.");
     }
 
-    const { holdings, copies, valueCents } = await getCollectionDetails(
-      collection,
-      sort,
-    );
+    const { holdings, copies, valueCents, unrealized, realized } =
+      await getCollectionDetails(collection, sort);
     const start = (page - 1) * HOLDINGS_PER_PAGE;
     return answer({
       holdings: holdings
@@ -53,6 +51,8 @@ export const GET = async (request: Request): Promise<Response> =>
       total: holdings.length,
       copies,
       valueCents,
+      unrealized,
+      realized,
       page,
       pageSize: HOLDINGS_PER_PAGE,
     });

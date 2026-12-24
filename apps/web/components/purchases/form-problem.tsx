@@ -2,10 +2,15 @@ import { Notice } from "../account/notice";
 
 type FormProblemProps = {
   outcome?: string;
+  /** What the form is about. */
+  subject?: string;
 };
 
 /** Problems that aren't about one field. */
-export const FormProblem = ({ outcome }: FormProblemProps) => {
+export const FormProblem = ({
+  outcome,
+  subject = "Purchase",
+}: FormProblemProps) => {
   if (outcome === "failed") {
     return (
       <Notice
@@ -18,7 +23,7 @@ export const FormProblem = ({ outcome }: FormProblemProps) => {
   return outcome === "missing" ? (
     <Notice
       isProblem
-      title="This Purchase is gone"
+      title={`This ${subject} is gone`}
       text="It was removed, maybe in another window."
     />
   ) : null;

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { AppLink } from "../../../../components/app-link";
+import { ButtonLink, ButtonRow } from "../../../../components/button";
 import { Box, BoxHeading } from "../../../../components/box";
 import { cardHref } from "../../../../components/card-href";
 import { CardFrame } from "../../../../components/card-frame";
@@ -18,8 +19,9 @@ import {
 } from "../../../../components/price-text";
 import { OwnThisCard } from "../../../../components/account/invite";
 import { HoldingSummary } from "../../../../components/purchases/holding-summary";
-import { PurchaseList } from "../../../../components/purchases/purchase-list";
+import { OwnRecords } from "../../../../components/purchases/own-records";
 import { QuickAdd } from "../../../../components/purchases/quick-add";
+import { saleHref } from "../../../../components/sales/href";
 import { SalesList } from "../../../../components/sales-list";
 import { searchHref } from "../../../../components/search-href";
 import { getCollector } from "../../../../server/app-auth";
@@ -33,6 +35,7 @@ import {
   addPurchase,
   removePurchase,
 } from "../../../../server/purchase-actions";
+import { removeSale } from "../../../../server/sale-actions";
 
 type CardPageProps = PageProps<"/cards/[printingId]">;
 
@@ -138,7 +141,13 @@ const CardPage = async ({ params, searchParams }: CardPageProps) => {
           label: "Back to search",
         };
   const collector = await getCollector();
-  const purchases = await collector?.collection.listPurchasesOf(printing.id);
+  const [purchases, ownSales] = collector
+    ? await Promise.all([
+        collector.collection.listPurchasesOf(printing.id),
+        collector.collection.listDisposalsOf(printing.id),
+      ])
+    : [undefined, []];
+  const holding = holdingOf(purchases ?? []);
   const hasHistory = history.some(({ priceCents }) => priceCents !== null);
 
   return (
@@ -158,15 +167,23 @@ const CardPage = async ({ params, searchParams }: CardPageProps) => {
             {purchases ? (
               <>
                 <HoldingSummary
-                  holding={holdingOf(purchases)}
+                  holding={holding}
                   priceCents={price?.isCurrent ? price.priceCents : null}
                 />
-                <div className="flex">
+                <ButtonRow>
                   <QuickAdd
                     printing={printing}
                     send={addPurchase.bind(null, printing.id)}
                   />
-                </div>
+                  {holding.copies > 0 && (
+                    <ButtonLink
+                      variant="secondary"
+                      href={saleHref(printing.id)}
+                    >
+                      Record a sale
+                    </ButtonLink>
+                  )}
+                </ButtonRow>
               </>
             ) : (
               <OwnThisCard returnTo={cardHref(printing.id)} />
@@ -176,10 +193,12 @@ const CardPage = async ({ params, searchParams }: CardPageProps) => {
       }
     >
       {purchases && (
-        <PurchaseList
+        <OwnRecords
           printingId={printing.id}
           purchases={purchases}
-          remove={removePurchase.bind(null, printing.id)}
+          sales={ownSales}
+          removePurchase={removePurchase.bind(null, printing.id)}
+          removeSale={removeSale.bind(null, printing.id)}
         />
       )}
       {price ? (

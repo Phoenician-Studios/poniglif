@@ -1,4 +1,4 @@
-import type { Purchase } from "@poniglif/db";
+import type { DisposalWithCopies, Purchase } from "@poniglif/db";
 import { expect, it } from "vitest";
 import { getCollectionDetails } from "./collection-details";
 
@@ -38,7 +38,9 @@ const owned = (id: string, purchases: Purchase[]) => ({
 const collectionWith = (
   printings: ReturnType<typeof owned>[],
   prices: [string, number][],
+  sales: DisposalWithCopies[] = [],
 ) => ({
+  listDisposals: async () => sales,
   listOwnedPrintings: async () => printings,
   listMarketSalesOfOwned: async (_: string, lastDay: string) =>
     prices.map(([printingId, priceCents]) => ({
@@ -86,6 +88,42 @@ it("adds up each card and the whole collection", async () => {
     { costCents: null, valueCents: 50, gainCents: null },
     { priceCents: null, valueCents: null, gainCents: null },
   ]);
+});
+
+it("adds up the profit, and counts the copies it leaves out", async () => {
+  const sold = (quantity: number, costCents: number | null) => ({
+    id: `sale-${quantity}`,
+    userId: "ana",
+    printingId: "dear",
+    quantity,
+    priceCents: 1000,
+    feeCents: 200,
+    soldOn: "2026-11-01",
+    createdAt: NOW,
+    copies: [
+      { purchaseId: "b", quantity, costCents, purchasedOn: "2026-02-01" },
+    ],
+  });
+  const collection = collectionWith(
+    [
+      owned("dear", [
+        purchase("b", 1, 500, "2026-02-01"),
+        purchase("c", 2, null, "2026-03-01"),
+      ]),
+      owned("never-sold", [purchase("d", 4, 100, "2026-04-01")]),
+    ],
+    [["dear", 1000]],
+    [sold(2, 300), sold(3, null)],
+  );
+
+  expect(await getCollectionDetails(collection, "value", NOW)).toMatchObject({
+    unrealized: {
+      profitCents: 500,
+      copiesWithoutCost: 2,
+      copiesWithoutPrice: 4,
+    },
+    realized: { profitCents: 1200, copiesWithoutCost: 3 },
+  });
 });
 
 it("doesn't say a collection without prices is worth nothing", async () => {

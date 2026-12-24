@@ -21,8 +21,9 @@ Then open http://localhost:3000. The API is under `/api/v1`:
 - `/api/v1/health` shows whether it's up.
 - `/api/v1/printings?q=tobin` searches the catalog by card number or part of a name, like the Search page does. Every printing of a card is listed separately, 60 at a time. Add `&page=2` for the next ones.
 - `/api/v1/printings/tobin-regular` gives one printing with its price, its sales and its price on each of the last 90 days.
-- `/api/v1/collection` lists the cards you own once you're signed in, with their cost, value and gain, 60 at a time. Add `?sort=gain`, `newest` or `name` for another order, and `page=2` for the next ones.
+- `/api/v1/collection` lists the cards you own once you're signed in, with their cost, value and gain, 60 at a time, and your total value and profit. Add `?sort=gain`, `newest` or `name` for another order, and `page=2` for the next ones.
 - `/api/v1/purchases` lists your own purchases once you're signed in, and adds one with `POST`. `/api/v1/purchases/<id>` reads, replaces (`PUT`) or removes (`DELETE`) one. Send JSON.
+- `/api/v1/disposals` does the same for your sales. Each one says which purchases its copies came from, and its profit. `?printingId=tobin-regular` lists one printing's sales.
 - `/api/v1/imports/preview` finds the card for each row of a file, and `/api/v1/imports` saves the rows. Both take `POST`.
 
 `npm run dev` uses Node.js, which reloads quickly. To see the app as Cloudflare runs it, use `npm run preview` and open http://localhost:8787.
@@ -78,6 +79,18 @@ What someone holds isn't stored. `holdingOf` in `packages/core` adds it up from 
 
 Copies that were already sold stay put: a purchase can't get fewer copies than were sold from it, move to a day after its first sale, or be removed. The database checks this in the same step as the change, so two changes at once can't get around it.
 
+## Sales and profit
+
+The code calls a collector's own sale a disposal, because "sale" already means one on the market that sets a price. It holds a number of copies, the price of each copy, the total fees and a date. `apps/web/server/sale-rules.ts` holds these rules, and both the form and the API use them.
+
+The oldest copies are sold first, unless the collector picks another purchase to start with. Then the rest come from the oldest. A sale that changes keeps its copies, unless the number or that pick changes. The copies a sale took are stored with it, so adding an older purchase later doesn't change past profit. Nobody can sell more copies than they own, or sell a copy before they bought it. The database checks this in the same step as the change.
+
+`packages/core/src/profit.ts` works out profit:
+
+- Realized profit is what the sale brought in, less its fees and the cost of the copies sold.
+- Unrealized profit is the Current Price less the cost, for copies still owned.
+- Copies without a cost or a Current Price are left out and counted. If only some of a sale's copies have no cost, the fees are split evenly per copy and only those copies are left out.
+
 ## Importing a file
 
 At `/collection/import`, a collector chooses a CSV file, checks what we found in it, and then saves it. Until then nothing is saved.
@@ -104,34 +117,6 @@ The order and the page are in the address, so they survive a reload and work wit
 Prices are worked out from the sales each time a page is opened, so they're never out of date and nothing has to store them. Days are UTC days. If nothing sold in the last 30 days, the page shows the price from the day of the last sale, with its date.
 
 A page lists the last 120 days of sales. That's enough for 90 days of price history, because the first of those days needs the 30 before it. A few days more are read but not listed, so the oldest sales are compared with the ones around them too.
-
-## Accounts
-
-People sign in with an email and password, or with Google. [Better Auth](https://better-auth.com) does the work, and `apps/web/server/auth.ts` holds every rule about it.
-
-On your machine, sign-up works without any keys. No email is sent. To read the emails for an address, open http://localhost:3000/local-emails?to=mika@example.com (or port 8787 with `npm run preview`) and follow the link there. The bot check always passes.
-
-"Continue with Google" shows once its keys exist. To try it, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill it in. Git ignores that file.
-
-### Private data
-
-Each collector's purchases and sales are private. In a page, `requireCollector("/this-page")` sends visitors to sign in. In an API route, `getCollector()` gives nothing when nobody is signed in. Both give you `collection`, which only reaches that collector's rows. The lint check stops pages, routes and jobs from using the private tables in any other way.
-
-### Settings and keys
-
-The test site and the public site need these. Those marked secret are [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/), never in this repository.
-
-| Name                                       | What it is                                                                        | Where             |
-| ------------------------------------------ | --------------------------------------------------------------------------------- | ----------------- |
-| `APP_URL`                                  | The site's address, used in emails                                                | Set by the deploy |
-| `AUTH_SECRET`                              | At least 32 random characters. Changing it signs everyone out                     | Secret            |
-| `TURNSTILE_SITE_KEY`                       | The public half of the bot check                                                  | `wrangler.jsonc`  |
-| `TURNSTILE_SECRET_KEY`                     | The private half                                                                  | Secret            |
-| `EMAIL_FROM`                               | The address emails come from                                                      | `wrangler.jsonc`  |
-| `PLUNK_SECRET_KEY`                         | Sends the emails with [Plunk](https://www.useplunk.com). Without it, none is sent | Secret            |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Without them, its button is hidden                                | Secret            |
-
-To use another email service, replace `apps/web/server/email/plunk.ts` and its settings.
 
 ## The database
 

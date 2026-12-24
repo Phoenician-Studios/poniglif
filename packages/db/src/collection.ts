@@ -1,7 +1,11 @@
+import { resellCopies, sellCopies } from "@poniglif/core";
 import {
+  type SQL,
   and,
+  asc,
   desc,
   eq,
+  exists,
   getTableColumns,
   gt,
   gte,
@@ -17,6 +21,7 @@ import {
   card,
   cardSet,
   disposal,
+  disposalAllocation,
   importBatch,
   marketSale,
   printing,
@@ -59,6 +64,52 @@ export type PurchaseDeletion =
   | { outcome: "missing" }
   | { outcome: "has-sales"; firstSoldOn: string };
 
+export type Disposal = typeof disposal.$inferSelect;
+
+/** Copies from one purchase, with what each of them cost. */
+export type CopiesFrom = Pick<Purchase, "costCents" | "purchasedOn"> & {
+  purchaseId: string;
+  quantity: number;
+};
+
+/** With the copies that were sold, oldest first. */
+export type DisposalWithCopies = Disposal & { copies: CopiesFrom[] };
+
+/** What a collector says about a disposal. */
+export type DisposalDetails = Pick<
+  Disposal,
+  "quantity" | "priceCents" | "feeCents" | "soldOn"
+> & {
+  /**
+   * The purchase to take copies from first. Without it, a new disposal starts
+   * with the oldest, and one that changes keeps its pick.
+   */
+  firstPurchaseId?: string;
+};
+
+export type NewDisposal = DisposalDetails & Pick<Disposal, "printingId">;
+
+export type DisposalRefusal =
+  | { outcome: "not-enough"; ownedQuantity: number }
+  | { outcome: "before-purchase"; purchasedOn: string }
+  /** None of the copies owned are from the purchase to sell from first. */
+  | { outcome: "no-such-copies" };
+
+export type DisposalResult =
+  { outcome: "saved"; disposal: DisposalWithCopies } | DisposalRefusal;
+
+/** How often to choose copies again when they change at the same moment. */
+const MOST_TRIES = 4;
+
+/** D1 takes at most 100 values in a statement, and each row here has three. */
+const ROWS_PER_INSERT = 30;
+
+/** The database refused a change that would break one of its rules. */
+const isRefusedByDatabase = (error: unknown): boolean =>
+  error instanceof Error &&
+  (/constraint failed/i.test(error.message) ||
+    isRefusedByDatabase(error.cause));
+
 export type NewImport = Pick<
   typeof importBatch.$inferSelect,
   "fingerprint" | "unmatchedRows" | "skippedRows"
@@ -87,6 +138,68 @@ const firstSoldOn = sql<string | null>`(
   where part.purchase_id = purchase.id
 )`;
 
+const oldestFirst = [
+  asc(purchase.purchasedOn),
+  asc(purchase.createdAt),
+  asc(purchase.id),
+];
+
+/** How many copies a disposal took from the purchase that's being updated. */
+const quantityIn = (disposalId: string) => sql`(
+  select part.quantity
+  from disposal_allocation part
+  where part.disposal_id = ${disposalId} and part.purchase_id = purchase.id
+)`;
+
+/** Only these, so nothing else that was sent can reach the table. */
+const columnsOf = ({
+  quantity,
+  priceCents,
+  feeCents,
+  soldOn,
+}: DisposalDetails) => ({ quantity, priceCents, feeCents, soldOn });
+
+const whyRefused = (
+  { soldOn, firstPurchaseId }: DisposalDetails,
+  owned: CopiesFrom[],
+  copies: CopiesFrom[] | undefined,
+): DisposalRefusal | undefined => {
+  if (!copies) {
+    const ownedQuantity = owned.reduce((sum, { quantity }) => {
+      return sum + quantity;
+    }, 0);
+    return { outcome: "not-enough", ownedQuantity };
+  }
+  if (
+    firstPurchaseId !== undefined &&
+    !owned.some(({ purchaseId }) => purchaseId === firstPurchaseId)
+  ) {
+    return { outcome: "no-such-copies" };
+  }
+  const tooNew = copies.find(({ purchasedOn }) => purchasedOn > soldOn);
+  return (
+    tooNew && { outcome: "before-purchase", purchasedOn: tooNew.purchasedOn }
+  );
+};
+
+const savedAs = (row: Disposal, copies: CopiesFrom[]): DisposalResult => ({
+  outcome: "saved",
+  disposal: { ...row, copies },
+});
+
+/** Runs it again when something else changed the same copies first. */
+const tryAgainIfRefused = async <Result>(
+  run: () => Promise<Result>,
+): Promise<Result> => {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await run();
+    } catch (error) {
+      if (tries === MOST_TRIES || !isRefusedByDatabase(error)) throw error;
+    }
+  }
+};
+
 /**
  * The only way to one collector's private data. Everything here works on that
  * collector's rows and no one else's, so pages and API routes must use it
@@ -114,6 +227,135 @@ export const collectionOf = (db: Database, collectorId: string) => {
       .where(myPurchase(id));
     return row;
   };
+
+  const myDisposal = (id: string) =>
+    and(eq(disposal.id, id), eq(disposal.userId, collectorId));
+
+  /** Both reads are in one batch, so a change can't come between them. */
+  const readDisposals = async (which?: SQL): Promise<DisposalWithCopies[]> => {
+    const mine = and(eq(disposal.userId, collectorId), which);
+    const [rows, copies] = await db.batch([
+      db
+        .select()
+        .from(disposal)
+        .where(mine)
+        .orderBy(desc(disposal.soldOn), desc(disposal.createdAt), disposal.id),
+      db
+        .select({
+          disposalId: disposalAllocation.disposalId,
+          purchaseId: disposalAllocation.purchaseId,
+          quantity: disposalAllocation.quantity,
+          costCents: purchase.costCents,
+          purchasedOn: purchase.purchasedOn,
+        })
+        .from(disposalAllocation)
+        .innerJoin(disposal, eq(disposal.id, disposalAllocation.disposalId))
+        .innerJoin(purchase, eq(purchase.id, disposalAllocation.purchaseId))
+        .where(mine)
+        .orderBy(...oldestFirst),
+    ]);
+
+    const copiesOf = new Map<string, CopiesFrom[]>(
+      rows.map(({ id }) => [id, []]),
+    );
+    for (const { disposalId, ...from } of copies) {
+      copiesOf.get(disposalId)?.push(from);
+    }
+    return rows.map((row) => ({ ...row, copies: copiesOf.get(row.id) ?? [] }));
+  };
+
+  const findDisposal = async (
+    id: string,
+  ): Promise<DisposalWithCopies | undefined> =>
+    (await readDisposals(eq(disposal.id, id)))[0];
+
+  const listCopiesToSell = (
+    printingId: string,
+    disposalId?: string,
+  ): Promise<CopiesFrom[]> => {
+    const inDisposal = disposalId
+      ? sql`coalesce((
+          select part.quantity
+          from disposal_allocation part
+          where part.disposal_id = ${disposalId}
+            and part.purchase_id = purchase.id
+        ), 0)`
+      : sql`0`;
+    const available = sql<number>`(${purchase.remainingQuantity} + ${inDisposal})`;
+
+    return db
+      .select({
+        purchaseId: purchase.id,
+        quantity: available,
+        costCents: purchase.costCents,
+        purchasedOn: purchase.purchasedOn,
+      })
+      .from(purchase)
+      .where(
+        and(
+          eq(purchase.userId, collectorId),
+          eq(purchase.printingId, printingId),
+          gt(available, 0),
+        ),
+      )
+      .orderBy(...oldestFirst);
+  };
+
+  /** The purchases that one of this collector's disposals took copies from. */
+  const usedBy = (disposalId: string) =>
+    and(
+      eq(purchase.userId, collectorId),
+      exists(
+        db
+          .select({ found: sql`1` })
+          .from(disposalAllocation)
+          .where(
+            and(
+              eq(disposalAllocation.disposalId, disposalId),
+              eq(disposalAllocation.purchaseId, purchase.id),
+            ),
+          ),
+      ),
+    );
+
+  const giveCopiesBack = (disposalId: string) =>
+    db
+      .update(purchase)
+      .set({
+        remainingQuantity: sql`${purchase.remainingQuantity} + ${quantityIn(disposalId)}`,
+      })
+      .where(usedBy(disposalId));
+
+  /**
+   * Statements for the batch that saves a disposal. The rest of the batch is
+   * undone if a copy isn't there any more, or was bought after the sale: the
+   * remaining number would go below 0, which the table doesn't allow.
+   */
+  const takeCopies = (
+    disposalId: string,
+    soldOn: string,
+    copies: CopiesFrom[],
+  ) => [
+    ...Array.from(
+      { length: Math.ceil(copies.length / ROWS_PER_INSERT) },
+      (_, index) =>
+        db.insert(disposalAllocation).values(
+          copies
+            .slice(index * ROWS_PER_INSERT, (index + 1) * ROWS_PER_INSERT)
+            .map(({ purchaseId, quantity }) => ({
+              disposalId,
+              purchaseId,
+              quantity,
+            })),
+        ),
+    ),
+    db
+      .update(purchase)
+      .set({
+        remainingQuantity: sql`case when ${purchase.purchasedOn} <= ${soldOn} then ${purchase.remainingQuantity} - ${quantityIn(disposalId)} else -1 end`,
+      })
+      .where(usedBy(disposalId)),
+  ];
 
   /** When this collector last imported a file, by its fingerprint. */
   const findLastImport = async (
@@ -342,12 +584,95 @@ export const collectionOf = (db: Database, collectorId: string) => {
         : { outcome: "missing" };
     },
 
-    listDisposals: () =>
-      db
-        .select()
-        .from(disposal)
-        .where(eq(disposal.userId, collectorId))
-        .orderBy(desc(disposal.soldOn), disposal.id),
+    /** Every disposal, newest first. */
+    listDisposals: () => readDisposals(),
+
+    /** One printing's disposals, newest first. */
+    listDisposalsOf: (printingId: string) =>
+      readDisposals(eq(disposal.printingId, printingId)),
+
+    findDisposal,
+
+    /**
+     * The copies of a printing that can be sold, oldest first. For a disposal
+     * that's being changed, its own copies count too.
+     */
+    listCopiesToSell,
+
+    /**
+     * Chooses the copies and saves the disposal. The database refuses it if
+     * they were sold, removed or given a later date in the meantime, and then
+     * the copies are chosen again.
+     */
+    addDisposal: (details: NewDisposal): Promise<DisposalResult> =>
+      tryAgainIfRefused(async () => {
+        const { printingId, firstPurchaseId } = details;
+        const owned = await listCopiesToSell(printingId);
+        const copies = sellCopies(owned, details.quantity, firstPurchaseId);
+        const refusal = whyRefused(details, owned, copies);
+        if (refusal) return refusal;
+
+        const id = crypto.randomUUID();
+        const [[row]] = await db.batch([
+          db
+            .insert(disposal)
+            .values({
+              id,
+              userId: collectorId,
+              printingId,
+              ...columnsOf(details),
+            })
+            .returning(),
+          ...takeCopies(id, details.soldOn, copies!),
+        ]);
+        return savedAs(row!, copies!);
+      }),
+
+    /** Gives the old copies back and takes the new ones, all in one step. */
+    changeDisposal: (
+      id: string,
+      details: DisposalDetails,
+    ): Promise<DisposalResult | { outcome: "missing" }> =>
+      tryAgainIfRefused(async () => {
+        const before = await findDisposal(id);
+        if (!before) return { outcome: "missing" };
+
+        const owned = await listCopiesToSell(before.printingId, id);
+        const copies = resellCopies(
+          owned,
+          before.copies,
+          details.quantity,
+          details.firstPurchaseId,
+        );
+        const refusal = whyRefused(details, owned, copies);
+        if (refusal) return refusal;
+
+        const [[row]] = await db.batch([
+          db
+            .update(disposal)
+            .set(columnsOf(details))
+            .where(myDisposal(id))
+            .returning(),
+          giveCopiesBack(id),
+          db
+            .delete(disposalAllocation)
+            .where(eq(disposalAllocation.disposalId, id)),
+          ...takeCopies(id, details.soldOn, copies!),
+        ]);
+        return savedAs(row!, copies!);
+      }),
+
+    /** Its copies go back to the purchases they came from. */
+    deleteDisposal: async (id: string): Promise<boolean> => {
+      const [, deleted] = await db.batch([
+        giveCopiesBack(id),
+        db
+          .delete(disposal)
+          .where(myDisposal(id))
+          .returning({ id: disposal.id }),
+      ]);
+      return deleted.length > 0;
+    },
   };
 };
 

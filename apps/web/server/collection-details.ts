@@ -3,12 +3,16 @@ import {
   type Holding,
   type HoldingWorth,
   PRICE_DAYS,
+  type RealizedProfit,
   type Sale,
+  type UnrealizedProfit,
   addDays,
   holdingOf,
   priceOn,
+  realizedProfitOf,
   sortHoldings,
   toPlainDate,
+  unrealizedProfitOf,
   worthOf,
 } from "@poniglif/core";
 import type { Collection, OwnedPrinting } from "@poniglif/db";
@@ -31,18 +35,26 @@ export type CollectionDetails = {
   copies: number;
   /** Of the copies with a Current Price. Null if none has one. */
   valueCents: number | null;
+  unrealized: UnrealizedProfit;
+  /** Of every sale, also of cards that are all sold. */
+  realized: RealizedProfit;
+  hasSales: boolean;
 };
 
 /** Everything a collector owns, with prices, for My collection and the API. */
 export const getCollectionDetails = async (
-  collection: Pick<Collection, "listOwnedPrintings" | "listMarketSalesOfOwned">,
+  collection: Pick<
+    Collection,
+    "listOwnedPrintings" | "listMarketSalesOfOwned" | "listDisposals"
+  >,
   sort: CollectionSort,
   now = new Date(),
 ): Promise<CollectionDetails> => {
   const today = toPlainDate(now);
-  const [owned, sales] = await Promise.all([
+  const [owned, sales, disposals] = await Promise.all([
     collection.listOwnedPrintings(),
     collection.listMarketSalesOfOwned(addDays(today, -PRICE_DAYS), today),
+    collection.listDisposals(),
   ]);
   const salesOf = new Map<string, Sale[]>();
   for (const sale of sales) {
@@ -75,5 +87,8 @@ export const getCollectionDetails = async (
     valueCents: values.length
       ? values.reduce((sum, cents) => sum + cents, 0)
       : null,
+    unrealized: unrealizedProfitOf(holdings),
+    realized: realizedProfitOf(disposals),
+    hasSales: disposals.length > 0,
   };
 };
