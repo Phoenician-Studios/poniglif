@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "../button";
 import { ProblemNotice } from "./problem-notice";
 import { askServer } from "./request";
+import { useIsReady } from "./use-is-ready";
 
 const GoogleLogo = () => (
   <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -47,6 +48,7 @@ type GoogleSignInProps = {
 };
 
 export const GoogleSignIn = ({ returnTo }: GoogleSignInProps) => {
+  const isReady = useIsReady();
   const [hasFailed, setHasFailed] = useState(false);
 
   const start = async () => {
@@ -59,7 +61,7 @@ export const GoogleSignIn = ({ returnTo }: GoogleSignInProps) => {
   return (
     <>
       {hasFailed && <ProblemNotice problem="failed" />}
-      <Button variant="secondary" onClick={start}>
+      <Button variant="secondary" onClick={start} disabled={!isReady}>
         <GoogleLogo />
         Continue with Google
       </Button>

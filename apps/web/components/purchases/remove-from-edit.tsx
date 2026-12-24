@@ -5,8 +5,8 @@ import type { PurchaseWithSales } from "@poniglif/db";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { RemovalResult } from "../../server/purchase-actions";
-import { useIsReady } from "../account/form";
 import { TextButton } from "../account/text-link";
+import { useIsReady } from "../account/use-is-ready";
 import { cardHref } from "../card-href";
 import { RemovePurchase } from "./remove-purchase";
 

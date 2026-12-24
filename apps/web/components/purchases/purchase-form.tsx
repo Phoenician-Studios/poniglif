@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { PurchaseResult } from "../../server/purchase-actions";
 import { Field } from "../account/fields";
-import { useIsReady } from "../account/form";
+import { useIsReady } from "../account/use-is-ready";
 import { Button, ButtonLink, ButtonRow } from "../button";
 import { cardHref } from "../card-href";
 import { CardAdded } from "./card-added";
