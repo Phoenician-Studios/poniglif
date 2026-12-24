@@ -25,7 +25,9 @@ Then open http://localhost:3000. The API is under `/api/v1`, and http://localhos
 npm run check
 ```
 
-This runs everything in the table below, plus the Workers build. GitHub runs the same command on every pull request and on `main`, and it needs no Cloudflare account or keys.
+This runs everything in the table below, plus the Workers build. It needs no Cloudflare account or keys.
+
+On a pull request, GitHub runs only what the change can affect. App changes get everything. Changes to Markdown files, unit tests or lint settings skip the build and the browser tests, and changes to `docs/` or `.claude/` skip every check. `scripts/ci-scope.sh` holds those rules. After a merge, `main` gets the types, code style and unit tests, but not the build or the browser tests.
 
 The browser tests need Chromium, which you install once with `npm run test:e2e:install`.
 
