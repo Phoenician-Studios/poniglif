@@ -4,19 +4,22 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths-ignore: [".claude/**", "docs/**"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.event.pull_request.number || github.sha }}
+  group: checks-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # One job that always reports, so "Checks" can be a required check. Steps are
+  # skipped instead of the job: a skipped workflow would block the merge.
   checks:
     name: Checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
@@ -25,18 +28,57 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A pull request is checked out as a merge commit, and its first
+          # parent is the base branch.
+          fetch-depth: 2
+
+      - name: Work out what the change can affect
+        id: change
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            scope="$(git diff --name-only --no-renames HEAD^1 HEAD | scripts/ci-scope.sh)"
+          else
+            scope=static # The pull request already ran the build and browser tests.
+          fi
+          echo "scope=$scope" | tee -a "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
+        if: steps.change.outputs.scope != 'none'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          package-manager-cache: false
 
-      - name: Install the project
-        run: npm ci
+      - name: Reuse installed packages
+        if: steps.change.outputs.scope != 'none'
+        id: packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+            workers/*/node_modules
+          key: packages-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json', 'workers/*/package.json') }}
 
-      - name: Install the test browser
-        run: npm run test:e2e:install -- --with-deps
+      - name: Install packages
+        if: steps.change.outputs.scope != 'none' && steps.packages.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
 
-      - name: Check types, code style, tests and the Workers build
-        run: npm run check
+      - name: Check types, code style and unit tests
+        if: steps.change.outputs.scope == 'static'
+        run: npm run check:static
+
+      # The test browser downloads while the static checks run.
+      - name: Check types, code style and unit tests, and get the test browser
+        if: steps.change.outputs.scope == 'full'
+        run: npm run check:static -- test:e2e:install
+
+      - name: Build for Workers
+        if: steps.change.outputs.scope == 'full'
+        run: npm run build
+
+      - name: Test in a browser
+        if: steps.change.outputs.scope == 'full'
+        run: npm run test:e2e

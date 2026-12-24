@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = "http://localhost:8787";
+const API_TESTS = "**/api*.spec.ts";
 const isCi = Boolean(process.env.CI);
 
 export default defineConfig({
@@ -9,8 +10,14 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "phone", use: { ...devices["Pixel 7"] } },
+    // API tests don't depend on the screen, so they run once.
+    { name: "api", testMatch: API_TESTS },
+    {
+      name: "desktop",
+      testIgnore: API_TESTS,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    { name: "phone", testIgnore: API_TESTS, use: { ...devices["Pixel 7"] } },
   ],
   // Tests the Workers build, which is what we ship. Run `npm run build` first.
   webServer: {

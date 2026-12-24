@@ -10,7 +10,7 @@
     "start:worker": "opennextjs-cloudflare preview --port 8787",
     "typecheck": "next typegen && tsc",
     "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install chromium"
+    "test:e2e:install": "playwright install chromium --only-shell"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.21.2",
