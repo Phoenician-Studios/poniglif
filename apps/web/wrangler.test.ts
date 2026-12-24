@@ -31,6 +31,10 @@ describe.each([
     expect(settings.observability?.logs?.invocation_logs).toBe(false);
   });
 
+  it("remove query strings from the address Cloudflare adds to each log", () => {
+    expect(settings.observability).toMatchObject({ redact_query_string: true });
+  });
+
   it("keep account details out of this public repository", () => {
     expect(settings.account_id).toBeUndefined();
     expect(settings.d1_databases[0]?.database_id).toBeUndefined();
