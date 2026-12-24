@@ -1,4 +1,4 @@
-# One Piece card tracker and deck builder: stage one implementation plan
+# One Piece: Product and Technical Roadmap
 
 Status: proposed, for team review. Written December 24, 2026.
 
