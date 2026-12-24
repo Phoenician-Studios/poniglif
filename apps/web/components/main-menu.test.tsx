@@ -53,6 +53,16 @@ describe("the main menu", () => {
     ).toEqual([null, "true"]);
   });
 
+  it("shows the import as part of My collection", () => {
+    const menu = renderAt("/collection/import");
+
+    expect(
+      menu
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("aria-current")),
+    ).toEqual(["true", null]);
+  });
+
   it("marks nothing on a page that isn't in the menu", () => {
     const menu = renderAt("/abc");
 

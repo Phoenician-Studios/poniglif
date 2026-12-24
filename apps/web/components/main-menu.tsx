@@ -8,9 +8,11 @@ const LINKS = [
   { href: "/search", name: "Search", marker: "translate-x-full" },
 ] as const;
 
-/** A card's page has no place of its own in the menu, so it's under Search. */
-const sectionOf = (pathname: string) =>
-  pathname.startsWith("/cards/") ? "/search" : pathname;
+/** Pages with no place of their own in the menu, such as a card's page. */
+const sectionOf = (pathname: string) => {
+  if (pathname.startsWith("/cards/")) return "/search";
+  return pathname.startsWith("/collection/") ? "/collection" : pathname;
+};
 
 /** At the bottom of the screen on phones, and at the top right from 768px. */
 export const MainMenu = () => {

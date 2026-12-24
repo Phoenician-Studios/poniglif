@@ -3,7 +3,12 @@ import nextTypescript from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 import { defineConfig, globalIgnores } from "eslint/config";
 
-const PRIVATE_TABLES = ["purchase", "disposal", "disposalAllocation"];
+const PRIVATE_TABLES = [
+  "purchase",
+  "importBatch",
+  "disposal",
+  "disposalAllocation",
+];
 const USE_THE_COLLECTION =
   "This table is private to each collector. Use collectionOf, which only reaches the signed-in collector's rows.";
 

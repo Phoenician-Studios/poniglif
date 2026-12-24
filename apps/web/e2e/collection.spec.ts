@@ -30,8 +30,16 @@ test("an empty collection says how to start", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Your first pull goes here" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Add a card" }).click();
+  const start = page.getByRole("main").getByRole("link");
+  await expect(start).toHaveText(["Add a card", "Import a CSV"]);
+  await start.first().click();
   await expect(page).toHaveURL(/\/search$/);
+
+  await page.goBack();
+  await start.last().click();
+  await expect(
+    page.getByRole("heading", { name: "Import a CSV", level: 1 }),
+  ).toBeVisible();
 });
 
 test("a collector sees every card, sorts them and comes back from one", async ({
@@ -99,7 +107,9 @@ test("an address with a page that doesn't exist says so", async ({ page }) => {
   }
 });
 
-test("the collection fits every width and breaks no rule", async ({ page }) => {
+test("the collection fits every width and breaks no rule", async ({ page }, {
+  project,
+}) => {
   const problems: string[] = [];
   page.on("pageerror", ({ message }) => problems.push(message));
   page.on("console", (message) => {
@@ -113,6 +123,15 @@ test("the collection fits every width and breaks no rule", async ({ page }) => {
 
   for (const width of [320, 390, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
+    const [add, bringIn] = await Promise.all(
+      ["Add a card", "Import a CSV"].map((name) =>
+        page.getByRole("link", { name }).boundingBox(),
+      ),
+    );
+    expect(bringIn!.y, `the buttons are side by side at ${width}px`).toBe(
+      add!.y,
+    );
+    expect(bringIn!.height, `on one line at ${width}px`).toBe(add!.height);
     const { fits, rows, covered } = await page.evaluate(() => ({
       covered: [...document.querySelectorAll("header h1, header h1 + div p")]
         .map((words) => {
@@ -140,6 +159,11 @@ test("the collection fits every width and breaks no rule", async ({ page }) => {
         ),
       ).size,
     }));
+    if (process.env.SHOTS) {
+      await page.screenshot({
+        path: `${process.env.SHOTS}/${project.name}-collection-${width}.png`,
+      });
+    }
     expect(covered, `the cards cover no words at ${width}px`).toBe(false);
     expect(fits, `at ${width}px`).toBe(true);
     expect(rows, `the orders are side by side at ${width}px`).toBe(1);

@@ -35,6 +35,13 @@ export const ButtonLink = ({ variant, ...props }: ButtonLinkProps) => (
   <AppLink {...props} className={lookOf({ variant })} />
 );
 
+type DownloadLinkProps = Omit<ComponentProps<"a">, "className"> & Look;
+
+/** Looks like a button and saves one of the site's files. */
+export const DownloadLink = ({ variant, ...props }: DownloadLinkProps) => (
+  <a download {...props} className={lookOf({ variant })} />
+);
+
 type ButtonRowProps = {
   children: ReactNode;
 };

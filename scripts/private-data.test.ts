@@ -16,6 +16,7 @@ describe("the lint rule for private data", () => {
   it.each([
     `import { purchase } from "@poniglif/db"; export default purchase;`,
     `import { disposal as d } from "@poniglif/db"; export default d;`,
+    `import { importBatch } from "@poniglif/db"; export default importBatch;`,
     `import * as db from "@poniglif/db"; export default db;`,
     `import { purchase } from "@poniglif/db/src/schema"; export default purchase;`,
     `import { getDb } from "x"; export default getDb().query.purchase;`,

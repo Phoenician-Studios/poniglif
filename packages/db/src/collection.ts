@@ -17,6 +17,7 @@ import {
   card,
   cardSet,
   disposal,
+  importBatch,
   marketSale,
   printing,
   purchase,
@@ -29,7 +30,7 @@ export type PurchaseDetails = Pick<
   Purchase,
   "quantity" | "costCents" | "purchasedOn" | "condition"
 >;
-type NewPurchase = PurchaseDetails & Pick<Purchase, "printingId">;
+export type NewPurchase = PurchaseDetails & Pick<Purchase, "printingId">;
 
 /** With the date of the first sale from it, or null if none is sold. */
 export type PurchaseWithSales = Purchase & { firstSoldOn: string | null };
@@ -57,6 +58,24 @@ export type PurchaseDeletion =
   | { outcome: "deleted" }
   | { outcome: "missing" }
   | { outcome: "has-sales"; firstSoldOn: string };
+
+export type NewImport = Pick<
+  typeof importBatch.$inferSelect,
+  "fingerprint" | "unmatchedRows" | "skippedRows"
+> & {
+  purchases: NewPurchase[];
+  /**
+   * The last import of this file that the collector knows about, or null. The
+   * file is saved only if there's none after it, so a repeated request can't
+   * save it twice.
+   */
+  knownImportAt: Date | null;
+};
+
+export type ImportResult =
+  /** The new purchases' ids, in the order they were given. */
+  | { outcome: "imported"; purchaseIds: string[] }
+  | { outcome: "imported-before"; importedAt: Date };
 
 const soldQuantity = sql<number>`(${purchase.quantity} - ${purchase.remainingQuantity})`;
 
@@ -94,6 +113,24 @@ export const collectionOf = (db: Database, collectorId: string) => {
       .from(purchase)
       .where(myPurchase(id));
     return row;
+  };
+
+  /** When this collector last imported a file, by its fingerprint. */
+  const findLastImport = async (
+    fingerprint: string,
+  ): Promise<Date | undefined> => {
+    const [last] = await db
+      .select({ createdAt: importBatch.createdAt })
+      .from(importBatch)
+      .where(
+        and(
+          eq(importBatch.userId, collectorId),
+          eq(importBatch.fingerprint, fingerprint),
+        ),
+      )
+      .orderBy(desc(importBatch.createdAt))
+      .limit(1);
+    return last?.createdAt;
   };
 
   return {
@@ -202,6 +239,58 @@ export const collectionOf = (db: Database, collectorId: string) => {
         })
         .returning();
       return row!;
+    },
+
+    findLastImport,
+
+    /**
+     * Saves every purchase from a file, or none. The rows go in as one piece of
+     * JSON, because D1 takes at most 100 values per statement. The check for an
+     * earlier import is part of the insert, so pressing twice can't get past it.
+     */
+    importPurchases: async ({
+      fingerprint,
+      unmatchedRows,
+      skippedRows,
+      purchases,
+      knownImportAt,
+    }: NewImport): Promise<ImportResult> => {
+      const batchId = crypto.randomUUID();
+      const known = knownImportAt?.getTime() ?? null;
+      const now = Date.now();
+      const rows = purchases.map((details) => ({
+        ...details,
+        id: crypto.randomUUID(),
+      }));
+
+      // Each select gives every column of its table, in the schema's order.
+      // An import is always later than the one before it, even by a millisecond.
+      const [saved] = await db.batch([
+        db
+          .insert(importBatch)
+          .select(
+            sql`select ${batchId}, ${collectorId}, ${fingerprint}, ${rows.length}, ${unmatchedRows}, ${skippedRows}, max(${now}, coalesce(last.at + 1, 0))
+              from (
+                select max(created_at) as at from import_batch
+                where user_id = ${collectorId} and fingerprint = ${fingerprint}
+              ) as last
+              where last.at is null or last.at = ${known}`,
+          )
+          .returning({ id: importBatch.id }),
+        db.insert(purchase).select(
+          sql`select value ->> 'id', ${collectorId}, value ->> 'printingId',
+                value ->> 'quantity', value ->> 'quantity', value ->> 'costCents',
+                value ->> 'purchasedOn', value ->> 'condition', ${now}
+              from json_each(${JSON.stringify(rows)})
+              where exists (select 1 from import_batch where id = ${batchId})`,
+        ),
+      ]);
+      if (saved.length > 0) {
+        return { outcome: "imported", purchaseIds: rows.map(({ id }) => id) };
+      }
+
+      const importedAt = await findLastImport(fingerprint);
+      return { outcome: "imported-before", importedAt: importedAt! };
     },
 
     /**
