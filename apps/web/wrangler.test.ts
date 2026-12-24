@@ -43,8 +43,21 @@ describe.each([
 });
 
 it.each([
-  ["staging", { SHOW_EXAMPLES: "true" }],
-  ["production", {}],
-])("the %s settings show the examples only for testing", (env, vars) => {
-  expect(unstable_readConfig({ config, env }).vars).toEqual(vars);
+  ["staging", "true"],
+  ["production", undefined],
+])("the %s settings show the examples only for testing", (env, shown) => {
+  const { vars } = unstable_readConfig({ config, env });
+
+  expect(vars.SHOW_EXAMPLES).toBe(shown);
 });
+
+it.each(["staging", "production"])(
+  "the %s settings have no secrets, and nothing meant for your machine",
+  (env) => {
+    const { vars, kv_namespaces } = unstable_readConfig({ config, env });
+
+    expect(Object.keys(vars).filter((name) => /SECRET/.test(name))).toEqual([]);
+    expect(vars.TURNSTILE_SITE_KEY).toMatch(/^0x4/);
+    expect(kv_namespaces).toEqual([]);
+  },
+);

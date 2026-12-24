@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addDays } from "./dates";
-import { priceOn, summarizePrice } from "./price";
+import { addDays, daysBetween } from "./dates";
+import { priceOn, SALES_NEEDED, summarizePrice } from "./price";
 
 const TODAY = "2026-12-24";
 
@@ -164,4 +164,46 @@ describe("the price summary", () => {
     expect(onDay(19)?.priceCents).toBeNull();
     expect(onDay(0)).toEqual({ date: TODAY, priceCents: 900 });
   });
+
+  it("compares the oldest sales listed with older ones it doesn't list", () => {
+    const { sales } = summarizePrice(
+      [sale(10, 130), sale(10, 129), sale(10, 128), sale(40, 120), sale(9, 1)],
+      TODAY,
+    );
+
+    expect(sales).toEqual([
+      { ...sale(9, 1), isLeftOut: false },
+      { ...sale(40, 120), isLeftOut: true },
+    ]);
+  });
+
+  it("lists the 30 days before the last sale when that's further back", () => {
+    const { sales } = summarizePrice(
+      [sale(10, 231), sale(10, 230), sale(11, 215), sale(10, 200)],
+      TODAY,
+    );
+
+    expect(sales.map(({ soldOn }) => daysBetween(soldOn, TODAY))).toEqual([
+      200, 215, 230,
+    ]);
+  });
+
+  it.each([1, 200])(
+    "says the same with only the sales it needs, last sold %i days ago",
+    (lastSold) => {
+      const all = Array.from({ length: 200 }, (_, index) =>
+        sale(index % 4 === 0 ? 40 : 10 + (index % 3), lastSold + index),
+      );
+      const oldest = Math.max(
+        SALES_NEEDED.days,
+        lastSold + SALES_NEEDED.daysBeforeLast,
+      );
+      const needed = all.filter(
+        ({ soldOn }) => daysBetween(soldOn, TODAY) <= oldest,
+      );
+
+      expect(needed.length).toBeLessThan(all.length);
+      expect(summarizePrice(needed, TODAY)).toEqual(summarizePrice(all, TODAY));
+    },
+  );
 });

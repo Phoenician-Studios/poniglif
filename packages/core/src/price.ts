@@ -6,6 +6,25 @@ export const PRICE_DAYS = 30;
 /** How far back the price history goes. */
 export const HISTORY_DAYS = 90;
 
+/** How far back sales are listed: the first day of history needs 30 more. */
+const LISTED_DAYS = HISTORY_DAYS + PRICE_DAYS;
+
+/**
+ * An old sale is judged halfway through the days it counted, so it's compared
+ * with the sales on both sides of it.
+ */
+const JUDGED_AFTER_DAYS = PRICE_DAYS / 2;
+
+/** Not listed, but the oldest listed sales are compared with these. */
+const EARLIER_DAYS = PRICE_DAYS - JUDGED_AFTER_DAYS;
+
+/** The sales that `summarizePrice` needs. Older ones change nothing. */
+export const SALES_NEEDED = {
+  days: LISTED_DAYS + EARLIER_DAYS,
+  /** For a printing that hasn't sold for longer: days before its last sale. */
+  daysBeforeLast: PRICE_DAYS + EARLIER_DAYS,
+};
+
 const FEWEST_SALES = 3; // Fewer than this is too little to depend on.
 
 export type Sale = {
@@ -78,7 +97,10 @@ export type PriceSummary<S extends Sale = Sale> = {
     /** The day the price is from: today, or the day of the last sale. */
     date: string;
   } | null;
-  /** Newest first. */
+  /**
+   * Newest first: the last 120 days, or back to 30 days before the last sale if
+   * that's further.
+   */
   sales: (S & { isLeftOut: boolean })[];
   /** The price on each day, oldest first. Empty on days without one. */
   history: { date: string; priceCents: number | null }[];
@@ -103,6 +125,10 @@ export const summarizePrice = <S extends Sale>(
   const date = current ? today : sales[0]?.soldOn;
   const known = date === undefined ? undefined : priceFor(date);
 
+  const isListed = ({ soldOn }: Sale) =>
+    daysBetween(soldOn, today) <= LISTED_DAYS ||
+    (date !== undefined && daysBetween(soldOn, date) <= PRICE_DAYS);
+
   return {
     price:
       date !== undefined && known
@@ -114,12 +140,10 @@ export const summarizePrice = <S extends Sale>(
             date,
           }
         : null,
-    sales: sales.map((sale) => {
+    sales: sales.filter(isListed).map((sale) => {
       const isRecent = daysBetween(sale.soldOn, today) <= PRICE_DAYS;
-      // Halfway through the days an old sale counted, so it's compared with the
-      // sales on both sides of it.
       const judged = priceFor(
-        isRecent ? today : addDays(sale.soldOn, PRICE_DAYS / 2),
+        isRecent ? today : addDays(sale.soldOn, JUDGED_AFTER_DAYS),
       );
       return { ...sale, isLeftOut: judged?.leftOut.includes(sale) ?? false };
     }),

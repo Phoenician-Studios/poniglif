@@ -1,6 +1,7 @@
 import { type AnyD1Database, drizzle } from "drizzle-orm/d1";
 import * as schema from "./schema";
 
+export * from "./collection";
 export * from "./catalog";
 export * from "./market-sales";
 export * from "./schema";

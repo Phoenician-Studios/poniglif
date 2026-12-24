@@ -1,0 +1,6 @@
+# Optional. The app runs without any of these.
+# Copy this file to .dev.vars, which Git ignores, and fill in what you need.
+
+# Shows "Continue with Google". From the Google sign-in client.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

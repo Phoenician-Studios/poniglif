@@ -1,7 +1,6 @@
 import {
-  HISTORY_DAYS,
-  PRICE_DAYS,
   type PriceSummary,
+  SALES_NEEDED,
   summarizePrice,
   toPlainDate,
 } from "@poniglif/core";
@@ -37,12 +36,7 @@ export const getPrintingDetails = async (
   const { cardNumber } = printing;
   const [printings, sales] = await Promise.all([
     listPrintingsOfCard(db, cardNumber),
-    listMarketSales(db, {
-      cardNumber,
-      today,
-      days: HISTORY_DAYS + PRICE_DAYS,
-      daysBeforeLast: PRICE_DAYS,
-    }),
+    listMarketSales(db, { cardNumber, today, ...SALES_NEEDED }),
   ]);
   const summaryOf = (id: string) =>
     summarizePrice(
