@@ -62,6 +62,18 @@ test("a card that doesn't exist says so", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("each sale stays on one line at every width", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/cards/tobin-regular");
+  for (const width of [320, 390, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const heights = await main(page)
+      .getByRole("listitem")
+      .evaluateAll((rows) => rows.map((row) => row.clientHeight));
+    expect(Math.max(...heights), `at ${width}px`).toBeLessThan(56);
+  }
+});
+
 test("nothing runs off the page at any width", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const id of ["philippa-regular", "tobin-alternate", "mira-parallel"]) {

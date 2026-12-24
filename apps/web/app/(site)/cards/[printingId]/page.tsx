@@ -136,7 +136,7 @@ const CardPage = async ({ params, searchParams }: CardPageProps) => {
     >
       {price ? (
         <div
-          className={`grid items-start gap-4.5 md:gap-7 ${hasHistory ? "md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}
+          className={`grid items-start gap-4.5 md:gap-7 ${hasHistory ? "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}
         >
           {hasHistory && (
             <Box>

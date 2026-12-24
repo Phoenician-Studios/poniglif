@@ -21,9 +21,12 @@ type SalesProps = {
 const Sales = ({ sales, today }: SalesProps) => (
   <ul className="-my-2 divide-y-2 divide-panel">
     {sales.map(({ id, soldOn, priceCents, isLeftOut }) => (
-      <li key={id} className="flex items-center justify-between gap-4 py-2.25">
+      <li
+        key={id}
+        className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2.25 whitespace-nowrap"
+      >
         <time dateTime={soldOn}>{formatRecentDate(soldOn, today)}</time>
-        <span className="flex items-center gap-2.5">
+        <span className="ml-auto flex items-center gap-2.5">
           {isLeftOut && (
             <span className="inline-flex min-h-7.5 items-center rounded-full bg-neutral px-3 text-[15px] font-extrabold text-ink-muted">
               Left out
