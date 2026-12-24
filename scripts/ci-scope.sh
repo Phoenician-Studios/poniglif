@@ -11,12 +11,9 @@ while IFS= read -r path; do
   case "$path" in
     .claude/* | docs/*) ;;
     *.md | *.test.ts | *.test.tsx | eslint.config.mjs | vitest.config.mts | .prettierignore)
-      scope=static
+      [[ "$scope" == full ]] || scope=static
       ;;
-    *)
-      echo full
-      exit
-      ;;
+    *) scope=full ;;
   esac
 done
 echo "$scope"

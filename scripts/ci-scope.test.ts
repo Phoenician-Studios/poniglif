@@ -19,3 +19,13 @@ test.each([
 ])("runs %s checks for %j", (scope, paths) => {
   expect(scopeOf(...paths)).toBe(scope);
 });
+
+test("reads every path of a very large change", () => {
+  // Stopping early would break the pipe from `git diff` and fail the CI step.
+  const command =
+    "set -o pipefail; seq -f 'apps/web/file-%g.ts' 50000 | scripts/ci-scope.sh";
+
+  expect(
+    execFileSync("bash", ["-c", command], { encoding: "utf8" }).trim(),
+  ).toBe("full");
+});
