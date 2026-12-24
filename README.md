@@ -34,6 +34,7 @@ Pages with the menu go in `apps/web/app/(site)`. They get the page frame, the "s
 - `apps/web/app/globals.css` holds every color, font and size of the page frame. Change a color there and it changes everywhere.
 - `apps/web/components` holds the shared pieces: the menu, buttons, page headings, and the messages for loading, nothing here yet and something went wrong. Each page gives the messages its own words.
 - `CardTile` shows one printing of a card. Give it a quantity or a price and it shows them too. It links to the card's page.
+- `Sheet` is the pop-up for a short task. It sits in the middle of the screen, and at the bottom on phones. `Modal` is the plain layer under it, for pop-ups that fill the screen.
 - `CardFrame` is the layout of every page about one card: the back button, the picture and the white box beside it.
 - Link to other pages with `AppLink` or `ButtonLink`, so the stripes play between pages.
 
