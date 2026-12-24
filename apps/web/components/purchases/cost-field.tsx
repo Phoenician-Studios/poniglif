@@ -24,6 +24,10 @@ type CostFieldProps = {
 
 export const CostField = ({ costCents, error }: CostFieldProps) => {
   const [kind, setKind] = useState(kindOf(costCents));
+  // Kept here, so trying another choice doesn't lose what was typed.
+  const [price, setPrice] = useState(
+    costCents ? (costCents / 100).toFixed(2) : "",
+  );
 
   return (
     <>
@@ -53,7 +57,8 @@ export const CostField = ({ costCents, error }: CostFieldProps) => {
           inputMode="decimal"
           autoComplete="off"
           hint="Include shipping and tax."
-          defaultValue={costCents ? (costCents / 100).toFixed(2) : ""}
+          value={price}
+          onChange={(event) => setPrice(event.target.value)}
           error={error}
         />
       )}
