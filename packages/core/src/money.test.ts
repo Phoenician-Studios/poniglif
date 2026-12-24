@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatUsd, parseUsd } from "./money";
+import { formatSignedUsd, formatUsd, parseUsd } from "./money";
 
 describe("formatUsd", () => {
   it.each([
@@ -17,6 +17,16 @@ describe("formatUsd", () => {
       expect(() => formatUsd(cents)).toThrow(RangeError);
     },
   );
+});
+
+describe("formatSignedUsd", () => {
+  it("shows a gain and a loss with their signs, and zero without one", () => {
+    expect([2214, -300, 0].map(formatSignedUsd)).toEqual([
+      "+$22.14",
+      "−$3.00",
+      "$0.00",
+    ]);
+  });
 });
 
 describe("parseUsd", () => {

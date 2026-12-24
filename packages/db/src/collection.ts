@@ -3,14 +3,24 @@ import {
   desc,
   eq,
   getTableColumns,
+  gt,
   gte,
+  inArray,
   isNull,
   lte,
   or,
   sql,
 } from "drizzle-orm";
+import { type CatalogPrinting, printingColumns } from "./catalog";
 import type { Database } from "./index";
-import { disposal, purchase } from "./schema";
+import {
+  card,
+  cardSet,
+  disposal,
+  marketSale,
+  printing,
+  purchase,
+} from "./schema";
 
 export type Purchase = typeof purchase.$inferSelect;
 
@@ -23,6 +33,19 @@ type NewPurchase = PurchaseDetails & Pick<Purchase, "printingId">;
 
 /** With the date of the first sale from it, or null if none is sold. */
 export type PurchaseWithSales = Purchase & { firstSoldOn: string | null };
+
+export type OwnedPrinting = {
+  printing: CatalogPrinting;
+  /** Only the ones with copies left. */
+  purchases: Purchase[];
+};
+
+type RecentSale = {
+  printingId: string;
+  priceCents: number;
+  /** A plain date, such as "2026-12-24". */
+  soldOn: string;
+};
 
 export type PurchaseChange =
   | { outcome: "changed"; purchase: Purchase }
@@ -57,6 +80,11 @@ export const collectionOf = (db: Database, collectorId: string) => {
 
   const myPurchase = (id: string) =>
     and(eq(purchase.id, id), eq(purchase.userId, collectorId));
+
+  const isOwned = and(
+    eq(purchase.userId, collectorId),
+    gt(purchase.remainingQuantity, 0),
+  );
 
   const findPurchaseWithSales = async (
     id: string,
@@ -102,6 +130,58 @@ export const collectionOf = (db: Database, collectorId: string) => {
           desc(purchase.purchasedOn),
           desc(purchase.createdAt),
           purchase.id,
+        ),
+
+    /** Every printing with copies left, and the purchases they're from. */
+    listOwnedPrintings: async (): Promise<OwnedPrinting[]> => {
+      const rows = await db
+        .select({ printing: printingColumns, purchase })
+        .from(purchase)
+        .innerJoin(printing, eq(printing.id, purchase.printingId))
+        .innerJoin(card, eq(card.number, printing.cardNumber))
+        .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
+        .where(isOwned)
+        .orderBy(purchase.printingId, purchase.purchasedOn, purchase.id);
+
+      const owned = new Map<string, OwnedPrinting>();
+      for (const row of rows) {
+        const known = owned.get(row.printing.id);
+        if (known) known.purchases.push(row.purchase);
+        else {
+          owned.set(row.printing.id, {
+            printing: row.printing,
+            purchases: [row.purchase],
+          });
+        }
+      }
+      return [...owned.values()];
+    },
+
+    /** The market's sales of the printings owned now, on and between two days. */
+    listMarketSalesOfOwned: (
+      firstDay: string,
+      lastDay: string,
+    ): Promise<RecentSale[]> =>
+      db
+        .select({
+          printingId: marketSale.printingId,
+          priceCents: marketSale.priceCents,
+          soldOn: marketSale.soldOn,
+        })
+        .from(marketSale)
+        .where(
+          and(
+            // Not a list of ids, because D1 takes at most 100 values.
+            inArray(
+              marketSale.printingId,
+              db
+                .select({ id: purchase.printingId })
+                .from(purchase)
+                .where(isOwned),
+            ),
+            gte(marketSale.soldOn, firstDay),
+            lte(marketSale.soldOn, lastDay),
+          ),
         ),
 
     findPurchase: findPurchaseWithSales,

@@ -6,6 +6,10 @@ import { AppLink } from "../../../../components/app-link";
 import { Box, BoxHeading } from "../../../../components/box";
 import { cardHref } from "../../../../components/card-href";
 import { CardFrame } from "../../../../components/card-frame";
+import {
+  collectionHref,
+  parseSort,
+} from "../../../../components/collection-href";
 import { PriceChart } from "../../../../components/price-chart";
 import {
   lowDataLabel,
@@ -122,10 +126,17 @@ const CardPage = async ({ params, searchParams }: CardPageProps) => {
     details;
   const { name, cardNumber, variant, setName, rarity } = printing;
   const from = await searchParams;
-  const backHref = searchHref(
-    firstOf(from.q) ?? "",
-    parsePage(firstOf(from.page) ?? "1"),
-  );
+  const fromPage = parsePage(firstOf(from.page) ?? "1");
+  const back =
+    firstOf(from.from) === "collection"
+      ? {
+          href: collectionHref(parseSort(firstOf(from.sort)), fromPage),
+          label: "Back to My collection",
+        }
+      : {
+          href: searchHref(firstOf(from.q) ?? "", fromPage),
+          label: "Back to search",
+        };
   const collector = await getCollector();
   const purchases = await collector?.collection.listPurchasesOf(printing.id);
   const hasHistory = history.some(({ priceCents }) => priceCents !== null);
@@ -133,7 +144,7 @@ const CardPage = async ({ params, searchParams }: CardPageProps) => {
   return (
     <CardFrame
       printing={printing}
-      back={{ href: backHref, label: "Back to search" }}
+      back={back}
       panel={
         <>
           <h1 className="display text-[clamp(24px,8vw,32px)] wrap-anywhere md:text-[34px] lg:text-[44px]">

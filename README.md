@@ -21,6 +21,7 @@ Then open http://localhost:3000. The API is under `/api/v1`:
 - `/api/v1/health` shows whether it's up.
 - `/api/v1/printings?q=tobin` searches the catalog by card number or part of a name, like the Search page does. Every printing of a card is listed separately, 60 at a time. Add `&page=2` for the next ones.
 - `/api/v1/printings/tobin-regular` gives one printing with its price, its sales and its price on each of the last 90 days.
+- `/api/v1/collection` lists the cards you own once you're signed in, with their cost, value and gain, 60 at a time. Add `?sort=gain`, `newest` or `name` for another order, and `page=2` for the next ones.
 - `/api/v1/purchases` lists your own purchases once you're signed in, and adds one with `POST`. `/api/v1/purchases/<id>` reads, replaces (`PUT`) or removes (`DELETE`) one. Send JSON.
 
 `npm run dev` uses Node.js, which reloads quickly. To see the app as Cloudflare runs it, use `npm run preview` and open http://localhost:8787.
@@ -74,6 +75,12 @@ A purchase holds a number of copies, the cost of each copy, a date and a conditi
 What someone holds isn't stored. `holdingOf` in `packages/core` adds it up from their purchases, less the copies they sold. If one of those costs is unknown, so is the total.
 
 Copies that were already sold stay put: a purchase can't get fewer copies than were sold from it, move to a day after its first sale, or be removed. The database checks this in the same step as the change, so two changes at once can't get around it.
+
+## My collection
+
+`apps/web/server/collection-details.ts` loads everything a collector owns, with prices, for both the page and the API. A card's value is its Current Price times the copies owned, and its gain is the value minus the cost. A card with no price or an unknown cost has no gain, and comes last when sorting by it. A card without a Current Price isn't part of the total.
+
+The order and the page are in the address, so they survive a reload and work without JavaScript. "Newest" goes by when copies were added to the site, not by their purchase date.
 
 ## Prices
 
