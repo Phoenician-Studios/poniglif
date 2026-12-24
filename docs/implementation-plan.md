@@ -2,7 +2,7 @@
 
 Status: proposed, for team review. Written December 24, 2026.
 
-This plan covers stage one: everything needed to reach a private test in late March 2027. Work items are the `OP-` tickets in Jira, and Jira stays the place where ticket status lives. Design work resumes once this plan is agreed.
+This plan covers stage one: everything needed to reach a private test in late March 2027, and the fast-follow work right after it. Work items are the `OP-` tickets in Jira, and Jira stays the place where ticket status lives. Design work resumes once this plan is agreed.
 
 ## 1. Summary
 
@@ -26,7 +26,7 @@ Running it should cost about $5 a month, plus up to $100 a month for card and sa
 - Purchases, Holdings, Disposals and CSV import
 - Daily eBay sales, Current Price and sale history
 - Profit and loss
-- Deck building: create, edit, check against the rules, compare with my collection
+- Deck building, as a fast-follow once the private test starts: create, edit, check against the rules, compare with my collection
 
 **Not in stage one**
 
@@ -42,7 +42,7 @@ Running it should cost about $5 a month, plus up to $100 a month for card and sa
 | Sign-in (OP-2) | Google, and email with password |
 | Hosting, database, sign-in data, files (OP-25) | Cloudflare |
 | Stack | Similar to the team's existing Cloudflare apps |
-| Deck building (OP-1) | In stage one |
+| Deck building (OP-1) | In scope, as a fast-follow once the private test starts |
 | Language and condition | English, raw cards only. Each Printing still stores a language |
 | Data budget | At most $100 a month during the private test |
 
@@ -225,7 +225,7 @@ Two details the tickets don't settle, with a proposed answer:
 - **A sale that mixes known and unknown Costs:** split the fees evenly per copy, and leave out only the copies without a Cost.
 - **Adding an older Purchase after a sale:** past sales keep the copies they were matched to. Otherwise old profit figures would change without warning.
 
-### Deck building (new, needs tickets)
+### Deck building (OP-27 to OP-32, fast-follow)
 
 **Builder**
 
@@ -257,7 +257,7 @@ The draft designs include a generator, but nobody has decided how it should work
 3. It fills 50 slots, checks the result with the same rules as the builder, and says why each card was chosen.
 4. If it can't make a legal deck, it says what's missing.
 
-It would make a legal and sensible starting point, not a tournament-winning list. It's last in the schedule and first to drop.
+It would make a legal and sensible starting point, not a tournament-winning list. It's the last of the deck tickets and the first to drop.
 
 ## 8. Security and privacy
 
@@ -294,7 +294,7 @@ Each has its own worker, database, bucket, queues and secrets.
 
 - D1 can be restored to any minute in the last 30 days.
 - A nightly job also exports the database to a private R2 bucket and keeps 30 days. It protects us if the database itself is deleted.
-- We practice a restore before the private test, and write down the steps.
+- We practice a restore and write down the steps. This and the nightly export are OP-34, a fast-follow.
 - Workers logs are on, with errors searchable by time and page (OP-15).
 - The team gets a message when a daily job fails, prices are more than 48 hours old, or data spend passes 80% of the cap.
 
@@ -319,8 +319,8 @@ These dates work back from a private test in late March 2027. They're a proposal
 | 1. Foundation | Jan 4 to Jan 22 | OP-8, then OP-13, OP-14, OP-15, OP-20, OP-21, OP-22. OP-17 and OP-19 alongside | A merge reaches the private test site by itself |
 | 2. Accounts and catalog | Jan 25 to Feb 12 | OP-2, OP-16, OP-3 | A person can sign up and find any card in two real sets |
 | 3. Collection and prices | Feb 15 to Mar 5 | OP-4, OP-23, OP-7, OP-18, OP-6, OP-5 | A collector sees value and profit from real sales |
-| 4. Decks | Mar 8 to Mar 19 | Card details, legality data, rule check, builder. Generator only if time allows | A collector builds a legal deck and sees missing cards |
-| 5. Private test | Mar 22 to Mar 26 | Restore practice, privacy review, accessibility pass, invite testers | Testers are in |
+| 4. Private test | Mar 8 to Mar 26 | Finish what's open, privacy review, accessibility pass, invite testers | Testers are in |
+| 5. Fast-follow | From Mar 29 | OP-27 to OP-34 | A collector builds a legal deck and sees missing cards |
 
 **What waits for what**
 
@@ -328,23 +328,30 @@ These dates work back from a private test in late March 2027. They're a proposal
 - OP-15 needs OP-14 and OP-25.
 - OP-16 and OP-18 need OP-24. **Pick a provider by January 22**, or real prices slip.
 - OP-23 shows quantity and Cost first, and prices once OP-18 lands.
-- The deck rule check needs only `packages/core`, so it can start any time after OP-8. The builder needs OP-16.
+- The deck rule check needs only `packages/core`, so it can start any time after OP-8. The builder needs OP-16 and OP-27.
 - Final designs can arrive during phase 2. Screens stay plain until then.
 
-**If we run late,** drop in this order: deck generator, CSV import from Collectr (keep our own template), then the deck builder.
+**If we run late,** first drop the CSV import from Collectr and keep our own template. Among the fast-follow tickets, the deck generator goes last and can be dropped.
 
-### New tickets to create
+### Fast-follow tickets
 
-| Ticket | Under |
-| --- | --- |
-| Store the card details that decks need: type, colors, cost, power, counter, attribute, traits, effect, block number | Backend |
-| Keep official deck restrictions as dated data | Backend |
-| Check a deck against the rules | Backend |
-| Build and edit a deck | Features |
-| Show owned and missing cards for a deck | Features |
-| Generate a starting deck (optional) | Features |
-| Send account emails | Infrastructure |
-| Nightly backup and a practiced restore | Infrastructure |
+These carry the `fast-follow` label in Jira.
+
+| Ticket | What it covers | Under |
+| --- | --- | --- |
+| OP-27 | Store the card details that decks need | Backend |
+| OP-28 | Keep official deck restrictions as dated data | Backend |
+| OP-29 | Check a deck against the rules | Backend |
+| OP-30 | Build and edit a deck | Features |
+| OP-31 | Show owned and missing cards for a deck | Features |
+| OP-32 | Generate a starting deck (optional) | Features |
+| OP-33 | Send account emails | Infrastructure |
+| OP-34 | Nightly backup and a practiced restore | Infrastructure |
+
+**Two of these affect the private test.**
+
+- **OP-33, account emails.** Password resets and address confirmation can't work without it. Either it moves into phase 2 with OP-2, or the private test starts with Google sign-in only.
+- **OP-34, backups.** The private test can start without it, because D1 already restores to any minute in the last 30 days. Until it's done, we have no copy if the database itself is deleted.
 
 ## 13. Risks
 
@@ -357,7 +364,7 @@ These dates work back from a private test in late March 2027. They're a proposal
 | One collector sees another's data | Single gate, plus tests that block a merge |
 | Deck restrictions go out of date | Show the date they were last checked on every deck |
 | The Next.js adapter falls behind | Keep it isolated, and build for Workers in CI from the first week |
-| Deck building squeezes the core tracker | It's phase 4, and on the list of things to drop |
+| Deck building squeezes the core tracker | It's a fast-follow, so it starts after the private test does |
 
 ## 14. Open questions
 
@@ -367,9 +374,10 @@ These dates work back from a private test in late March 2027. They're a proposal
 | Do we record a card's condition? | Yes, optional, Near Mint by default. Prices don't use it yet | OP-4 |
 | What date does an imported Purchase get when the file has none? | The import date, marked as assumed | OP-5 |
 | Does a sale's price include shipping? | No. Store shipping separately if the provider gives it | OP-18 |
-| How should the deck generator work, and do we want it in stage one? | The simple version in section 7, if time allows | New |
+| How should the deck generator work, and do we want it? | The simple version in section 7, after the other deck tickets | OP-32 |
 | Which Cloudflare account and domain do we use? | A separate account for this app, so access and billing stay apart | OP-15 |
 | Can someone send a real Collectr export? | Needed before import work starts | OP-5 |
+| Do password sign-ins wait for account emails, or do emails move earlier? | Move OP-33 into phase 2, next to OP-2 | OP-33 |
 
 ## 15. Sources
 
