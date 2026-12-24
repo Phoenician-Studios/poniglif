@@ -2,7 +2,7 @@
 
 Status: proposed, for team review. Written December 24, 2026.
 
-This plan covers stage one: everything needed to reach a private test in late March 2027, and the fast-follow work right after it. Work items are the `OP-` tickets in Jira, and Jira stays the place where ticket status lives. Design work resumes once this plan is agreed.
+This plan covers stage one: everything needed to reach a private test in late March 2027, and the fast-follow work right after it. Work items are the `OP-` tickets in Jira, and Jira stays the place where ticket status lives. The designs were chosen on December 24, 2026, and are on the One Piece Designs page in the team's Confluence space.
 
 ## 1. Summary
 
@@ -251,7 +251,7 @@ Bandai changes these lists several times a year: one card was banned from Octobe
 
 **Deck generator (optional)**
 
-The draft designs include a generator, but nobody has decided how it should work. The proposal is a simple, explainable one with no AI:
+The designs include a generator, but nobody has decided how it should work. The proposal is a simple, explainable one with no AI:
 
 1. The collector picks a Leader and, if they like, "only cards I own" or a budget.
 2. The app scores each legal card on shared traits with the Leader, cost curve, counter value and copies owned.
@@ -330,7 +330,7 @@ These dates work back from a private test in late March 2027. They're a proposal
 - OP-16 and OP-18 need OP-24. **Pick a provider by January 22**, or real prices slip.
 - OP-23 shows quantity and Cost first, and prices once OP-18 lands.
 - The deck rule check in OP-29 needs only `packages/core`, so it can start any time after OP-8. The builder (OP-30) needs OP-2, OP-3 and OP-16, and OP-29 shows its results there.
-- Final designs can arrive during phase 2. Screens stay plain until then.
+- Every screen has a design, so build each one to match the Designs page from the start. The deck screens still have gaps, which are listed in OP-29 to OP-32.
 
 **If we run late,** first drop the CSV import from Collectr and keep our own template. Among the fast-follow tickets, the deck generator goes last and can be dropped.
 
