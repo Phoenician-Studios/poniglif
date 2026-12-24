@@ -1,4 +1,4 @@
-# One Piece card app: implementation plan
+# One Piece card tracker and deck builder: stage one implementation plan
 
 Status: proposed, for team review. Written December 24, 2026.
 
