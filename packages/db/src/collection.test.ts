@@ -1,4 +1,3 @@
-import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   type Database,
@@ -6,7 +5,6 @@ import {
   card,
   collectionOf,
   disposal,
-  disposalAllocation,
   printing,
   purchase,
   user,
@@ -25,33 +23,19 @@ const bought = {
   condition: "near_mint",
 } as const;
 
-/** Sells copies of one purchase, the way OP-7 will. */
-const sell = async (
-  purchaseId: string,
+const sell = (
+  firstPurchaseId: string,
   quantity: number,
   soldOn = "2026-10-20",
-) => {
-  const id = crypto.randomUUID();
-  await db.batch([
-    db.insert(disposal).values({
-      id,
-      userId: "ana",
-      printingId,
-      quantity,
-      priceCents: 1,
-      soldOn,
-    }),
-    db
-      .insert(disposalAllocation)
-      .values({ disposalId: id, purchaseId, quantity }),
-    db
-      .update(purchase)
-      .set({
-        remainingQuantity: sql`${purchase.remainingQuantity} - ${quantity}`,
-      })
-      .where(eq(purchase.id, purchaseId)),
-  ]);
-};
+) =>
+  collectionOf(db, "ana").addDisposal({
+    printingId,
+    quantity,
+    priceCents: 1,
+    feeCents: 0,
+    soldOn,
+    firstPurchaseId,
+  });
 
 beforeAll(async () => {
   ({ db, close } = await openEmptyDatabase());

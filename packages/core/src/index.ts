@@ -1,4 +1,6 @@
+export { copiesFirstSold, resellCopies, sellCopies } from "./copies";
 export * from "./dates";
 export { type Holding, holdingOf } from "./holding";
-export { formatUsd, parseUsd } from "./money";
+export { formatSignedUsd, formatUsd, parseUsd } from "./money";
 export * from "./price";
+export * from "./profit";

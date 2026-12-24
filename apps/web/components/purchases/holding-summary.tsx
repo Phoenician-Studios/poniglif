@@ -1,4 +1,4 @@
-import { type Holding, formatUsd } from "@poniglif/core";
+import { type Holding, formatSignedUsd, formatUsd } from "@poniglif/core";
 
 /** There may still be a last known price, which the page shows. */
 const NO_PRICE = "No price now";
@@ -9,14 +9,11 @@ type HoldingSummaryProps = {
   priceCents: number | null;
 };
 
-const signedUsd = (cents: number) => {
-  if (cents === 0) return formatUsd(0);
-  return `${cents > 0 ? "+" : "−"}${formatUsd(Math.abs(cents))}`;
-};
-
 const profitText = (value: number | null, costCents: number | null) => {
   if (value === null) return NO_PRICE;
-  return costCents === null ? "No Cost yet" : signedUsd(value - costCents);
+  return costCents === null
+    ? "No Cost yet"
+    : formatSignedUsd(value - costCents);
 };
 
 /** What a collector owns of one printing. Shows nothing if they own none. */

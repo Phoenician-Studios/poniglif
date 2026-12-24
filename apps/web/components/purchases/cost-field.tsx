@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Field } from "../account/fields";
+import { Choice } from "./choice";
 
 const KINDS = [
   { value: "paid", label: "I paid for it" },
@@ -34,20 +35,15 @@ export const CostField = ({ costCents, error }: CostFieldProps) => {
       <fieldset className="grid min-w-0 gap-2.25">
         <legend className="mb-2.25 font-bold">Cost</legend>
         {KINDS.map(({ value, label }) => (
-          <label
+          <Choice
             key={value}
-            className="flex min-h-14 cursor-pointer items-center gap-3.25 rounded-[18px] border-3 border-outline bg-surface px-4 py-2.25 font-bold transition duration-300 ease-spring hover:translate-x-1.25 has-checked:border-ink"
+            name="costKind"
+            value={value}
+            checked={kind === value}
+            onChange={() => setKind(value)}
           >
-            <input
-              type="radio"
-              name="costKind"
-              value={value}
-              checked={kind === value}
-              onChange={() => setKind(value)}
-              className="size-5.5 flex-none accent-primary"
-            />
             {label}
-          </label>
+          </Choice>
         ))}
       </fieldset>
       {kind === "paid" && (

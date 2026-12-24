@@ -5,6 +5,7 @@ import { purchaseHref } from "../../../../../../components/purchases/hrefs";
 import { PurchaseForm } from "../../../../../../components/purchases/purchase-form";
 import { PurchasePanel } from "../../../../../../components/purchases/purchase-panel";
 import { RemoveFromEdit } from "../../../../../../components/purchases/remove-from-edit";
+import { firstSaleHref } from "../../../../../../components/sales/href";
 import { requireCollector } from "../../../../../../server/app-auth";
 import { getDb } from "../../../../../../server/db";
 import {
@@ -26,6 +27,9 @@ const EditPurchasePage = async ({
     collection.findPurchase(purchaseId),
   ]);
   if (!printing || purchase?.printingId !== printing.id) notFound();
+  const sales = purchase.firstSoldOn
+    ? await collection.listDisposalsOf(printing.id)
+    : [];
 
   return (
     <PurchasePanel title="Edit this Purchase" printing={printing}>
@@ -36,6 +40,7 @@ const EditPurchasePage = async ({
       />
       <RemoveFromEdit
         purchase={purchase}
+        saleHref={firstSaleHref(purchase.id, sales)}
         remove={removePurchase.bind(null, printing.id)}
       />
     </PurchasePanel>

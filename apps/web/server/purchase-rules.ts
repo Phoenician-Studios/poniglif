@@ -9,29 +9,34 @@ import { z } from "zod";
 /* The rules for a purchase, shared by the forms and the API. */
 
 const MOST_COPIES = 10_000;
-const HIGHEST_COST_CENTS = 100_000_000;
+export const HIGHEST_AMOUNT_CENTS = 100_000_000;
 
 const COPIES_NEEDED = "Enter a whole number of 1 or more.";
-const COST_FORMAT = "Enter an amount like 12.50.";
+export const AMOUNT_FORMAT = "Enter an amount like 12.50.";
 const DATE_NEEDED = "Choose a date.";
+export const IN_THE_FUTURE = "The date can’t be in the future.";
 const CONDITION_NEEDED = "Choose a condition from the list.";
 
+export const copiesCount = z
+  .int(COPIES_NEEDED)
+  .min(1, COPIES_NEEDED)
+  .max(MOST_COPIES, "Enter 10,000 copies or fewer.");
+
+export const pastDay = z.iso
+  .date(DATE_NEEDED)
+  .refine((day) => day <= latestDayAnywhere(new Date()), {
+    error: IN_THE_FUTURE,
+  });
+
 const purchaseDetails = z.object({
-  quantity: z
-    .int(COPIES_NEEDED)
-    .min(1, COPIES_NEEDED)
-    .max(MOST_COPIES, "Enter 10,000 copies or fewer."),
+  quantity: copiesCount,
   /** Per copy. Null means unknown, and 0 means a gift or a pull. */
   costCents: z
     .int("Enter whole cents, or null if it isn’t known.")
     .min(0, "The price can’t be negative.")
-    .max(HIGHEST_COST_CENTS, "Enter $1,000,000 or less.")
+    .max(HIGHEST_AMOUNT_CENTS, "Enter $1,000,000 or less.")
     .nullable(),
-  purchasedOn: z.iso
-    .date(DATE_NEEDED)
-    .refine((day) => day <= latestDayAnywhere(new Date()), {
-      error: "The date can’t be in the future.",
-    }),
+  purchasedOn: pastDay,
   condition: z.enum(CARD_CONDITIONS, CONDITION_NEEDED),
 }) satisfies z.ZodType<PurchaseDetails>;
 
@@ -54,10 +59,12 @@ export const errorsIn = (error: z.ZodError): Record<string, string> => {
   return errors;
 };
 
-const textOf = (form: FormData, name: string) => {
+export const textOf = (form: FormData, name: string) => {
   const value = form.get(name);
   return typeof value === "string" ? value.trim() : "";
 };
+
+export const isNegative = (amount: string) => /^\$?\s*[-−]/.test(amount);
 
 type CostAnswer = { costCents: number | null } | { error: string };
 
@@ -73,7 +80,7 @@ const readCost = (form: FormData): CostAnswer => {
       ? { error: "Enter a price, or choose “I don’t know”." }
       : { costCents: null };
   }
-  if (/^\$?\s*[-−]/.test(amount)) {
+  if (isNegative(amount)) {
     return { error: "The price can’t be negative." };
   }
   const costCents = parseUsd(amount);
@@ -81,14 +88,14 @@ const readCost = (form: FormData): CostAnswer => {
     return {
       error:
         kind === "paid"
-          ? COST_FORMAT
+          ? AMOUNT_FORMAT
           : "Enter an amount like 12.50, or leave it empty if you don’t know.",
     };
   }
   return { costCents };
 };
 
-const readWholeNumber = (text: string) =>
+export const readWholeNumber = (text: string) =>
   /^\d+$/.test(text) ? Number(text) : Number.NaN;
 
 type PurchaseForm =
@@ -114,7 +121,7 @@ export const readPurchaseForm = (form: FormData): PurchaseForm => {
     ...("error" in cost && { costCents: cost.error }),
   };
   if (!errors.purchasedOn && today && purchasedOn && purchasedOn > today) {
-    errors.purchasedOn = "The date can’t be in the future.";
+    errors.purchasedOn = IN_THE_FUTURE;
   }
 
   return result.success && Object.keys(errors).length === 0
@@ -127,7 +134,7 @@ type RefusedChange = Exclude<
   { outcome: "changed" } | { outcome: "missing" }
 >;
 
-const copiesOf = (count: number) =>
+export const copiesOf = (count: number) =>
   count === 1 ? "1 copy" : `${count} copies`;
 
 /** Why copies already sold stop a change, next to the field that caused it. */

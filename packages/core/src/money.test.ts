@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatUsd, parseUsd } from "./money";
+import { formatSignedUsd, formatUsd, parseUsd } from "./money";
 
 describe("formatUsd", () => {
   it.each([
@@ -17,6 +17,16 @@ describe("formatUsd", () => {
       expect(() => formatUsd(cents)).toThrow(RangeError);
     },
   );
+});
+
+describe("formatSignedUsd", () => {
+  it.each([
+    [250, "+$2.50"],
+    [0, "$0.00"],
+    [-250, "−$2.50"],
+  ])("formats %i cents as %s", (cents, expected) => {
+    expect(formatSignedUsd(cents)).toBe(expected);
+  });
 });
 
 describe("parseUsd", () => {

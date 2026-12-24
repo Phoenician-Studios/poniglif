@@ -227,7 +227,7 @@ Every provider sits behind one interface. A made-up source with the same interfa
 - Realized profit is the sale price minus fees and the Cost of the copies sold. Unrealized profit is Current Price minus Cost for copies still owned.
 - Copies without a Cost or a price are left out of the totals, and the screen says how many.
 
-Two details the tickets don't settle, with a proposed answer:
+Two details the tickets didn't settle, and what we built:
 
 - **A sale that mixes known and unknown Costs:** split the fees evenly per copy, and leave out only the copies without a Cost.
 - **Adding an older Purchase after a sale:** past sales keep the copies they were matched to. Otherwise old profit figures would change without warning.
