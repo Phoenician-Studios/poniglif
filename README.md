@@ -27,7 +27,7 @@ npm run check
 
 This runs everything in the table below, plus the Workers build. GitHub runs the same command on every pull request and on `main`, and it needs no Cloudflare account or keys.
 
-The browser tests need Chromium, which you install once with `npx playwright install chromium`.
+The browser tests need Chromium, which you install once with `npm run test:e2e:install`.
 
 | Command                | What it does                                                              |
 | ---------------------- | ------------------------------------------------------------------------- |

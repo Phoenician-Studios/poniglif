@@ -19,7 +19,8 @@
     "lint": "eslint --max-warnings 0 .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
-    "test:e2e": "npm run test:e2e --workspace @poniglif/web"
+    "test:e2e": "npm run test:e2e --workspace @poniglif/web",
+    "test:e2e:install": "npm run test:e2e:install --workspace @poniglif/web --"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
