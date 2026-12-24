@@ -42,6 +42,7 @@ Running it should cost about $5 a month, plus up to $100 a month for card and sa
 | Sign-in (OP-2) | Google, and email with password |
 | Hosting, database, sign-in data, files (OP-25) | Cloudflare |
 | Stack | Similar to the team's existing Cloudflare apps |
+| Tickets | Full-stack. One ticket covers a feature's data, API and screen |
 | Deck building (OP-1) | In scope, as a fast-follow once the private test starts |
 | Language and condition | English, raw cards only. Each Printing still stores a language |
 | Data budget | At most $100 a month during the private test |
@@ -146,7 +147,7 @@ packages/providers/  Card and price sources, real and made-up
 docs/                This plan and the runbooks
 ```
 
-`packages/core` has no database, network or clock. It takes values and returns values, so price (OP-17), profit and loss (OP-19) and deck rules can be built now, before any other piece exists.
+`packages/core` has no database, network or clock. It takes values and returns values, so the price rule (part of OP-6), the profit and loss calculation (part of OP-7) and the deck rule check (part of OP-29) need only OP-8 and can be built first.
 
 ## 6. Data model
 
@@ -200,9 +201,9 @@ A **Holding** isn't a table. It's the sum of a collector's Purchases of one Prin
 - Rows that don't match exactly one Printing are reported with a reason.
 - Files are limited in size and rows, and read in the browser or in batches.
 
-### Prices (OP-6, OP-17, OP-18)
+### Prices (OP-6, OP-18)
 
-The rule, from OP-17: take sales from the last 30 days, find the median, drop sales more than 50% away from it, and average the rest. With one or two sales, nothing is dropped and the price is low data. If every sale would be dropped, all are kept and the price is low data.
+The rule, from OP-6: take sales from the last 30 days, find the median, drop sales more than 50% away from it, and average the rest. With one or two sales, nothing is dropped and the price is low data. If every sale would be dropped, all are kept and the price is low data.
 
 The daily job:
 
@@ -214,7 +215,7 @@ The daily job:
 
 Every provider sits behind one interface. A made-up source with the same interface is used in development and tests, and a setting picks which one runs.
 
-### Profit and loss (OP-7, OP-19)
+### Profit and loss (OP-7)
 
 - Oldest copy sold first, unless the collector picks another.
 - Realized profit is the sale price minus fees and the Cost of the copies sold. Unrealized profit is Current Price minus Cost for copies still owned.
@@ -225,7 +226,7 @@ Two details the tickets don't settle, with a proposed answer:
 - **A sale that mixes known and unknown Costs:** split the fees evenly per copy, and leave out only the copies without a Cost.
 - **Adding an older Purchase after a sale:** past sales keep the copies they were matched to. Otherwise old profit figures would change without warning.
 
-### Deck building (OP-27 to OP-32, fast-follow)
+### Deck building (OP-29 to OP-32, fast-follow)
 
 **Builder**
 
@@ -302,7 +303,7 @@ Each has its own worker, database, bucket, queues and secrets.
 
 | Level | What it covers |
 | --- | --- |
-| Rules (`packages/core`) | Every worked example in OP-17 and OP-19, and each deck rule |
+| Rules (`packages/core`) | Every worked example in OP-6 and OP-7, and each deck rule in OP-29 |
 | API | Each acceptance criterion, run against a local D1 with the made-up price source |
 | Privacy | Collector B against collector A, for each private resource |
 | Jobs | Running twice, provider failure partway, budget stop |
@@ -315,20 +316,20 @@ These dates work back from a private test in late March 2027. They're a proposal
 
 | Phase | Dates | Work | Done when |
 | --- | --- | --- | --- |
-| 0. Decide | Now to Jan 8 | Agree this plan. OP-25. Start OP-24 and OP-26. Cloudflare, Google and email accounts, domain | Plan agreed, provider trials running |
-| 1. Foundation | Jan 4 to Jan 22 | OP-8, then OP-13, OP-14, OP-15, OP-20, OP-21, OP-22. OP-17 and OP-19 alongside | A merge reaches the private test site by itself |
+| 0. Decide | Now to Jan 8 | Agree this plan. OP-25. OP-35 for the Cloudflare, Google sign-in, email and domain accounts. Start OP-24 and OP-26 | Plan agreed, provider trials running |
+| 1. Foundation | Jan 4 to Jan 22 | OP-8, then OP-13, OP-14, OP-15, OP-20. The price rule in OP-6 and the calculation in OP-7 can start alongside | A merge reaches the private test site by itself |
 | 2. Accounts and catalog | Jan 25 to Feb 12 | OP-2 with OP-33, OP-16, OP-3 | A person can sign up and find any card in two real sets |
 | 3. Collection and prices | Feb 15 to Mar 5 | OP-4, OP-23, OP-7, OP-18, OP-6, OP-5 | A collector sees value and profit from real sales |
 | 4. Private test | Mar 8 to Mar 26 | Finish what's open, privacy review, accessibility pass, invite testers | Testers are in |
-| 5. Fast-follow | From Mar 29 | OP-27 to OP-32, OP-34 | A collector builds a legal deck and sees missing cards |
+| 5. Fast-follow | From Mar 29 | OP-29 to OP-32, OP-34 | A collector builds a legal deck and sees missing cards |
 
 **What waits for what**
 
-- OP-8 comes first. OP-13, OP-14, OP-20 and OP-21 build on it.
-- OP-15 needs OP-14 and OP-25.
+- OP-8 comes first. OP-13, OP-14 and OP-20 build on it.
+- OP-15 needs OP-14, OP-25 and OP-35. OP-2 and OP-33 also need the accounts from OP-35.
 - OP-16 and OP-18 need OP-24. **Pick a provider by January 22**, or real prices slip.
 - OP-23 shows quantity and Cost first, and prices once OP-18 lands.
-- The deck rule check needs only `packages/core`, so it can start any time after OP-8. The builder needs OP-16 and OP-27.
+- The deck rule check in OP-29 needs only `packages/core`, so it can start any time after OP-8. The builder (OP-30) needs OP-2, OP-3 and OP-16, and OP-29 shows its results there.
 - Final designs can arrive during phase 2. Screens stay plain until then.
 
 **If we run late,** first drop the CSV import from Collectr and keep our own template. Among the fast-follow tickets, the deck generator goes last and can be dropped.
@@ -339,17 +340,15 @@ These carry the `fast-follow` label in Jira.
 
 | Ticket | What it covers | Under |
 | --- | --- | --- |
-| OP-27 | Store the card details that decks need | Backend |
-| OP-28 | Keep official deck restrictions as dated data | Backend |
-| OP-29 | Check a deck against the rules | Backend |
-| OP-30 | Build and edit a deck | Features |
+| OP-29 | Check a deck against the rules, with the official restrictions kept as dated data | Features |
+| OP-30 | Build and edit a deck, including the card details that decks need | Features |
 | OP-31 | Show owned and missing cards for a deck | Features |
 | OP-32 | Generate a starting deck (optional) | Features |
 | OP-34 | Nightly backup and a practiced restore | Infrastructure |
 
 **Backups (OP-34).** The private test can start without this, because D1 already restores to any minute in the last 30 days. Until it's done, we have no copy if the database itself is deleted.
 
-**Account emails (OP-33)** are not a fast-follow. They're built with sign-in in phase 2, because password resets and address confirmation need them. The email service and sending domain have to be set up before then.
+**Account emails (OP-33)** are not a fast-follow. They're built with sign-in in phase 2, because password resets and address confirmation need them. The email service and sending domain have to be set up before then (OP-35).
 
 ## 13. Risks
 
@@ -358,7 +357,7 @@ These carry the `fast-follow` label in Jira.
 | No provider matches parallels well at our price | Test three on the same 20 Printings (OP-24). If none works, start the private test without prices |
 | A provider isn't allowed to supply eBay data, or stops | Get permission in writing. Providers are swappable, and last known prices stay visible |
 | The provider lacks deck details, such as counter or traits | Add these fields to the OP-24 comparison now |
-| Bandai refuses the use of card images | The card tile already works without a picture (OP-21), so images can be turned off with a setting |
+| Bandai refuses the use of card images | The card tile already works without a picture (OP-3), so images can be turned off with a setting |
 | One collector sees another's data | Single gate, plus tests that block a merge |
 | Deck restrictions go out of date | Show the date they were last checked on every deck |
 | The Next.js adapter falls behind | Keep it isolated, and build for Workers in CI from the first week |
@@ -373,7 +372,7 @@ These carry the `fast-follow` label in Jira.
 | What date does an imported Purchase get when the file has none? | The import date, marked as assumed | OP-5 |
 | Does a sale's price include shipping? | No. Store shipping separately if the provider gives it | OP-18 |
 | How should the deck generator work, and do we want it? | The simple version in section 7, after the other deck tickets | OP-32 |
-| Which Cloudflare account and domain do we use? | A separate account for this app, so access and billing stay apart | OP-15 |
+| Which Cloudflare account and domain do we use? | A separate account for this app, so access and billing stay apart | OP-35 |
 | Can someone send a real Collectr export? | Needed before import work starts | OP-5 |
 
 ## 15. Sources
