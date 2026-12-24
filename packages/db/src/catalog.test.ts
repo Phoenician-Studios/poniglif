@@ -4,6 +4,9 @@ import {
   type Database,
   card,
   cardSet,
+  hasPrintings,
+  listPrintingsWithNumbers,
+  listSets,
   printing,
   searchPrintings,
 } from "./index";
@@ -176,5 +179,35 @@ describe("searching the catalog", () => {
     );
     const found = pages.flatMap(({ printings }) => printings.map((p) => p.id));
     expect(found.sort()).toEqual(ids.sort());
+  });
+});
+
+describe("looking up the cards in a file", () => {
+  it("finds the English printings of exact card numbers", async () => {
+    await db.insert(card).values(cardRow("TS08-001", "Two Languages"));
+    await db
+      .insert(printing)
+      .values([
+        printingRow("english", "TS08-001"),
+        { ...printingRow("japanese", "TS08-001"), language: "ja" },
+      ]);
+    const numbers = ["TS08-001", "TS02-001", "TS02", "nothing' or 1=1"];
+
+    const found = await listPrintingsWithNumbers(db, numbers);
+    expect(found.map(({ id }) => id)).toEqual(["barnaby", "english"]);
+    expect(await listPrintingsWithNumbers(db, [])).toEqual([]);
+  });
+
+  it("lists the sets", async () => {
+    expect(await listSets(db)).toContainEqual({
+      code: "TS02",
+      name: "Teapot Isles",
+    });
+  });
+
+  it("knows whether every printing exists", async () => {
+    expect(await hasPrintings(db, ["barnaby", "barnaby"])).toBe(true);
+    expect(await hasPrintings(db, ["barnaby", "nothing"])).toBe(false);
+    expect(await hasPrintings(db, [])).toBe(true);
   });
 });

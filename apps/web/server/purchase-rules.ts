@@ -1,4 +1,10 @@
-import { formatDate, latestDayAnywhere, parseUsd } from "@poniglif/core";
+import {
+  HIGHEST_COST_CENTS,
+  MOST_COPIES,
+  formatDate,
+  latestDayAnywhere,
+  parseUsd,
+} from "@poniglif/core";
 import {
   CARD_CONDITIONS,
   type PurchaseChange,
@@ -7,9 +13,6 @@ import {
 import { z } from "zod";
 
 /* The rules for a purchase, shared by the forms and the API. */
-
-const MOST_COPIES = 10_000;
-export const HIGHEST_AMOUNT_CENTS = 100_000_000;
 
 const COPIES_NEEDED = "Enter a whole number of 1 or more.";
 export const AMOUNT_FORMAT = "Enter an amount like 12.50.";
@@ -34,7 +37,7 @@ const purchaseDetails = z.object({
   costCents: z
     .int("Enter whole cents, or null if it isn’t known.")
     .min(0, "The price can’t be negative.")
-    .max(HIGHEST_AMOUNT_CENTS, "Enter $1,000,000 or less.")
+    .max(HIGHEST_COST_CENTS, "Enter $1,000,000 or less.")
     .nullable(),
   purchasedOn: pastDay,
   condition: z.enum(CARD_CONDITIONS, CONDITION_NEEDED),

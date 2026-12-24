@@ -4,7 +4,9 @@ import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import { PASSWORD_MIN } from "./rules";
 
 const INPUT =
-  "min-h-14.5 w-full min-w-0 rounded-[18px] border-3 border-ink bg-surface px-4.5 text-[18px] font-semibold aria-invalid:border-danger";
+  "w-full min-w-0 rounded-[18px] border-3 border-ink bg-surface font-semibold aria-invalid:border-danger";
+const TEXT_INPUT = `${INPUT} min-h-14.5 px-4.5 text-[18px]`;
+const FILE_INPUT = `${INPUT} px-2 py-1.75 text-base file:mr-3.5 file:min-h-9.5 file:cursor-pointer file:rounded-full file:border-0 file:bg-ink file:px-4.5 file:text-[15px] file:font-extrabold file:text-white`;
 
 type FieldProps = Omit<ComponentProps<"input">, "className" | "id"> & {
   label: string;
@@ -18,6 +20,7 @@ export const Field = ({ label, hint, error, end, ...input }: FieldProps) => {
   const id = useId();
   // The error says the same as the hint, and more.
   const shownHint = error ? undefined : hint;
+  const look = input.type === "file" ? FILE_INPUT : TEXT_INPUT;
 
   return (
     <div className="grid min-w-0 gap-1.75">
@@ -30,7 +33,7 @@ export const Field = ({ label, hint, error, end, ...input }: FieldProps) => {
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={error || shownHint ? `${id}-about` : undefined}
-          className={end ? `${INPUT} pr-22` : INPUT}
+          className={end ? `${look} pr-22` : look}
         />
         {end}
       </div>

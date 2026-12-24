@@ -225,6 +225,28 @@ export const purchase = sqliteTable(
   ],
 );
 
+/** A CSV file a collector imported, so importing it again gets a warning. */
+export const importBatch = sqliteTable(
+  "import_batch",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The SHA-256 of the file. The file and its name aren't kept. */
+    fingerprint: text("fingerprint").notNull(),
+    importedRows: integer("imported_rows").notNull(),
+    /** Rows that didn't match exactly one printing, or had a mistake. */
+    unmatchedRows: integer("unmatched_rows").notNull(),
+    /** Rows we don't track, such as other games and graded cards. */
+    skippedRows: integer("skipped_rows").notNull(),
+    createdAt: recordedAt("created_at"),
+  },
+  (table) => [
+    index("import_batch_user_fingerprint").on(table.userId, table.fingerprint),
+  ],
+);
+
 export const disposal = sqliteTable(
   "disposal",
   {

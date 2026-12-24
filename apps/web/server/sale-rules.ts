@@ -1,9 +1,8 @@
-import { formatDate, parseUsd } from "@poniglif/core";
+import { HIGHEST_COST_CENTS, formatDate, parseUsd } from "@poniglif/core";
 import type { DisposalDetails, DisposalRefusal } from "@poniglif/db";
 import { z } from "zod";
 import {
   AMOUNT_FORMAT,
-  HIGHEST_AMOUNT_CENTS,
   IN_THE_FUTURE,
   copiesCount,
   copiesOf,
@@ -26,7 +25,7 @@ const PICK_NEEDED = "Choose copies you own.";
 const amount = z
   .int("Enter whole cents.")
   .min(0, NEGATIVE)
-  .max(HIGHEST_AMOUNT_CENTS, "Enter $1,000,000 or less.");
+  .max(HIGHEST_COST_CENTS, "Enter $1,000,000 or less.");
 
 const saleDetails = z.object({
   quantity: copiesCount,

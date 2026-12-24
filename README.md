@@ -24,6 +24,7 @@ Then open http://localhost:3000. The API is under `/api/v1`:
 - `/api/v1/collection` lists the cards you own once you're signed in, with their cost, value and gain, 60 at a time, and your total value and profit. Add `?sort=gain`, `newest` or `name` for another order, and `page=2` for the next ones.
 - `/api/v1/purchases` lists your own purchases once you're signed in, and adds one with `POST`. `/api/v1/purchases/<id>` reads, replaces (`PUT`) or removes (`DELETE`) one. Send JSON.
 - `/api/v1/disposals` does the same for your sales. Each one says which purchases its copies came from, and its profit. `?printingId=tobin-regular` lists one printing's sales.
+- `/api/v1/imports/preview` finds the card for each row of a file, and `/api/v1/imports` saves the rows. Both take `POST`.
 
 `npm run dev` uses Node.js, which reloads quickly. To see the app as Cloudflare runs it, use `npm run preview` and open http://localhost:8787.
 
@@ -89,6 +90,19 @@ The oldest copies are sold first, unless the collector picks another purchase to
 - Realized profit is what the sale brought in, less its fees and the cost of the copies sold.
 - Unrealized profit is the Current Price less the cost, for copies still owned.
 - Copies without a cost or a Current Price are left out and counted. If only some of a sale's copies have no cost, the fees are split evenly per copy and only those copies are left out.
+
+## Importing a file
+
+At `/collection/import`, a collector chooses a CSV file, checks what we found in it, and then saves it. Until then nothing is saved.
+
+- The browser reads the file, in `apps/web/components/import/read-file.ts`. It takes our template, a Collectr export, or any list with similar column names. The file itself never leaves the browser. It can be 5 MB, with 2,000 One Piece cards.
+- The server finds the cards, in `apps/web/server/import-rules.ts`. A row must match exactly one printing. If it doesn't, the collector sees why, and we never pick one for them.
+- Cards from other games, graded cards and cards that aren't in English are skipped and counted.
+- An empty cost is saved as unknown. So is a zero from Collectr, which may only mean that nobody entered one. In our template, zero means free.
+- A row without a date gets the day of the import.
+- `import_batch` keeps a fingerprint of each imported file, so importing it again shows a warning first. All rows are saved together, or none.
+
+Collectr doesn't publish its format. The column names come from other tools that read it, so check them when you get a real export.
 
 ## My collection
 

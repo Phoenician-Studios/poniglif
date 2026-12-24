@@ -11,6 +11,7 @@ import { SortLinks, sortName } from "../../../components/collection/sort-links";
 import { TopCards } from "../../../components/collection/top-cards";
 import { TotalValue } from "../../../components/collection/total-value";
 import { Foil } from "../../../components/foil";
+import { importHref } from "../../../components/import/hrefs";
 import { EmptyMessage } from "../../../components/messages";
 import { Pager } from "../../../components/pager";
 import { NO_PRICE } from "../../../components/purchases/holding-summary";
@@ -26,7 +27,14 @@ import { firstOf, parsePage } from "../../../server/page-number";
 
 export const metadata: Metadata = { title: "My collection" };
 
-const AddCard = () => <ButtonLink href="/search">Add a card</ButtonLink>;
+const StartButtons = () => (
+  <>
+    <ButtonLink href="/search">Add a card</ButtonLink>
+    <ButtonLink variant="secondary" href={importHref}>
+      Import a CSV
+    </ButtonLink>
+  </>
+);
 
 type CollectionTopProps = CollectionDetails & {
   from: { sort: CollectionSort; page: number };
@@ -65,7 +73,7 @@ const CollectionTop = ({
             <ProfitTotals unrealized={unrealized} realized={realized} />
           </div>
           <ButtonRow>
-            <AddCard />
+            <StartButtons />
           </ButtonRow>
         </div>
         <TopCards
@@ -91,7 +99,7 @@ const CollectionPage = async ({ searchParams }: PageProps<"/collection">) => {
       <EmptyMessage
         title="You sold every card"
         text={soldOutText(realized)}
-        actions={<AddCard />}
+        actions={<StartButtons />}
       />
     );
   }
@@ -99,8 +107,8 @@ const CollectionPage = async ({ searchParams }: PageProps<"/collection">) => {
     return (
       <EmptyMessage
         title="Your first pull goes here"
-        text="Find a card you own and add what you paid. We’ll track what it’s worth."
-        actions={<AddCard />}
+        text="Find a card you own and add what you paid, or import a list you already keep. We’ll track what it’s worth."
+        actions={<StartButtons />}
       />
     );
   }
