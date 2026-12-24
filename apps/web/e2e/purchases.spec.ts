@@ -172,3 +172,31 @@ test("the purchase screens fit every width and break no rule", async ({
   await checkWidths("the form");
   expect(problems).toEqual([]);
 });
+
+test("the short form sits in the middle, and at the bottom on phones", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signUp(page);
+  await page.goto(CARD);
+  await page.getByRole("button", { name: "Add a Purchase" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add a Purchase" });
+
+  for (const [width, height, isPhone] of [
+    [390, 844, true],
+    [768, 1024, false],
+    [1280, 720, false],
+    [1920, 1080, false],
+    [1280, 360, false], // Too short for the whole form, so it scrolls.
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const box = (await sheet.boundingBox())!;
+    const above = box.y;
+    const below = height - box.y - box.height;
+    const size = `${width} by ${height}`;
+
+    expect(above, `room above at ${size}`).toBeGreaterThan(0);
+    if (isPhone) expect(below, `room below at ${size}`).toBeCloseTo(0, 0);
+    else expect(Math.abs(above - below), `middle of ${size}`).toBeLessThan(2);
+  }
+});

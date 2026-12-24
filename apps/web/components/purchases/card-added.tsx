@@ -5,7 +5,7 @@ import { useId } from "react";
 import { ButtonLink, ButtonRow } from "../button";
 import { CardFace } from "../card-frame";
 import { Foil } from "../foil";
-import { Modal } from "./modal";
+import { Modal } from "../modal";
 import { copiesText } from "./wording";
 
 const CONFETTI = 46;

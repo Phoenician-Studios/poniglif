@@ -1,4 +1,5 @@
 import type { CatalogPrinting } from "@poniglif/db";
+import type { ReactNode } from "react";
 import { AppLink } from "./app-link";
 import { cardHref } from "./card-href";
 import { CardPicture } from "./card-picture";
@@ -42,6 +43,9 @@ type CardTileProps = {
   price?: string;
   /** Where the tile leads, if not simply to the card's own page. */
   href?: string;
+  /** More about the card, below its name. Screen readers hear `moreLabel`. */
+  more?: ReactNode;
+  moreLabel?: string;
 };
 
 /** One printing of a card, as search and My collection show it. */
@@ -50,6 +54,8 @@ export const CardTile = ({
   quantity = 0,
   price,
   href = cardHref(printing.id),
+  more,
+  moreLabel,
 }: CardTileProps) => {
   const { cardNumber, name, variant, setName, imageUrl } = printing;
   const copies = quantity === 1 ? "1 copy" : `${quantity} copies`;
@@ -57,6 +63,7 @@ export const CardTile = ({
     `${name}, ${cardNumber}, ${variant}`,
     quantity > 0 && copies,
     price,
+    moreLabel,
   ].filter(Boolean);
 
   return (
@@ -94,6 +101,7 @@ export const CardTile = ({
           <br />
           {setName}
         </p>
+        {more}
       </AppLink>
     </article>
   );
