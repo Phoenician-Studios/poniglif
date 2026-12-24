@@ -317,10 +317,10 @@ These dates work back from a private test in late March 2027. They're a proposal
 | --- | --- | --- | --- |
 | 0. Decide | Now to Jan 8 | Agree this plan. OP-25. Start OP-24 and OP-26. Cloudflare, Google and email accounts, domain | Plan agreed, provider trials running |
 | 1. Foundation | Jan 4 to Jan 22 | OP-8, then OP-13, OP-14, OP-15, OP-20, OP-21, OP-22. OP-17 and OP-19 alongside | A merge reaches the private test site by itself |
-| 2. Accounts and catalog | Jan 25 to Feb 12 | OP-2, OP-16, OP-3 | A person can sign up and find any card in two real sets |
+| 2. Accounts and catalog | Jan 25 to Feb 12 | OP-2 with OP-33, OP-16, OP-3 | A person can sign up and find any card in two real sets |
 | 3. Collection and prices | Feb 15 to Mar 5 | OP-4, OP-23, OP-7, OP-18, OP-6, OP-5 | A collector sees value and profit from real sales |
 | 4. Private test | Mar 8 to Mar 26 | Finish what's open, privacy review, accessibility pass, invite testers | Testers are in |
-| 5. Fast-follow | From Mar 29 | OP-27 to OP-34 | A collector builds a legal deck and sees missing cards |
+| 5. Fast-follow | From Mar 29 | OP-27 to OP-32, OP-34 | A collector builds a legal deck and sees missing cards |
 
 **What waits for what**
 
@@ -345,13 +345,11 @@ These carry the `fast-follow` label in Jira.
 | OP-30 | Build and edit a deck | Features |
 | OP-31 | Show owned and missing cards for a deck | Features |
 | OP-32 | Generate a starting deck (optional) | Features |
-| OP-33 | Send account emails | Infrastructure |
 | OP-34 | Nightly backup and a practiced restore | Infrastructure |
 
-**Two of these affect the private test.**
+**Backups (OP-34).** The private test can start without this, because D1 already restores to any minute in the last 30 days. Until it's done, we have no copy if the database itself is deleted.
 
-- **OP-33, account emails.** Password resets and address confirmation can't work without it. Either it moves into phase 2 with OP-2, or the private test starts with Google sign-in only.
-- **OP-34, backups.** The private test can start without it, because D1 already restores to any minute in the last 30 days. Until it's done, we have no copy if the database itself is deleted.
+**Account emails (OP-33)** are not a fast-follow. They're built with sign-in in phase 2, because password resets and address confirmation need them. The email service and sending domain have to be set up before then.
 
 ## 13. Risks
 
@@ -377,7 +375,6 @@ These carry the `fast-follow` label in Jira.
 | How should the deck generator work, and do we want it? | The simple version in section 7, after the other deck tickets | OP-32 |
 | Which Cloudflare account and domain do we use? | A separate account for this app, so access and billing stay apart | OP-15 |
 | Can someone send a real Collectr export? | Needed before import work starts | OP-5 |
-| Do password sign-ins wait for account emails, or do emails move earlier? | Move OP-33 into phase 2, next to OP-2 | OP-33 |
 
 ## 15. Sources
 
