@@ -143,7 +143,10 @@ describe("what the API takes", () => {
   it("checks every purchase, and asks before a second import", () => {
     expect(
       newImport.parse({ fingerprint, purchases: purchases(1) }),
-    ).toMatchObject({ again: false, purchases: [{ condition: "near_mint" }] });
+    ).toMatchObject({
+      knownImportAt: null,
+      purchases: [{ condition: "near_mint" }],
+    });
     expect(
       newImport.safeParse({
         fingerprint,

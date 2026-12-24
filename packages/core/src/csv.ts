@@ -11,7 +11,8 @@ const SEPARATORS = [",", ";", "\t"];
 
 /** Spreadsheets use a semicolon where the comma is for decimals. */
 const separatorOf = (text: string): string => {
-  const firstLine = /^[^\r\n]*/.exec(text)![0].replaceAll(/"[^"]*"/g, "");
+  const [line] = /^[^\r\n]*/.exec(text.trimStart())!;
+  const firstLine = line.replaceAll(/"[^"]*"/g, "");
   const count = (separator: string) => firstLine.split(separator).length;
   return SEPARATORS.reduce((best, next) =>
     count(next) > count(best) ? next : best,

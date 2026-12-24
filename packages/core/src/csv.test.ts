@@ -28,6 +28,15 @@ describe("reading a CSV file", () => {
     ]);
   });
 
+  it("finds the separator below empty lines at the top", () => {
+    expect(parseCsv("\n  \r\na;b\n1;2")).toEqual([
+      [""],
+      [""],
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+  });
+
   it("keeps empty lines, so rows count like in a spreadsheet", () => {
     expect(parseCsv("a\n\n1")).toEqual([["a"], [""], ["1"]]);
     expect(parseCsv("")).toEqual([]);

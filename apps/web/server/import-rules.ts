@@ -35,8 +35,12 @@ export const newImport = z.object({
     .max(MOST_IMPORT_ROWS, TOO_MANY),
   unmatchedRows: rowCount.default(0),
   skippedRows: rowCount.default(0),
-  /** Set this to import a file a second time. */
-  again: z.boolean().default(false),
+  /** To import a file once more, send the `importedAt` you got for it. */
+  knownImportAt: z.iso
+    .datetime()
+    .transform((text) => new Date(text))
+    .nullable()
+    .default(null),
 });
 
 /** The printing a row matches, or why it doesn't match exactly one. */

@@ -148,7 +148,7 @@ describe("importing a file", () => {
       { ...bought, printingId: "printing-2", quantity: 1, costCents: null },
       { ...bought, costCents: 0, condition: "damaged" as const },
     ],
-    again: false,
+    knownImportAt: null,
   };
 
   it("adds a purchase for each row, and gives their ids in the same order", async () => {
@@ -189,8 +189,24 @@ describe("importing a file", () => {
     });
     expect(await ana.listPurchases()).toHaveLength(3);
 
-    await ana.importPurchases({ ...file, again: true });
+    const knownImportAt = (await ana.findLastImport("file-1"))!;
+    const repeat = { ...file, knownImportAt };
+    expect(await ana.importPurchases(repeat)).toMatchObject({
+      outcome: "imported",
+    });
+    // The answer got lost, so the same request comes in once more.
+    expect(await ana.importPurchases(repeat)).toMatchObject({
+      outcome: "imported-before",
+    });
     expect(await ana.listPurchases()).toHaveLength(6);
+  });
+
+  it("saves a new file even if the collector gives an earlier import", async () => {
+    const ana = collectionOf(db, "ana");
+    const knownImportAt = new Date("2026-01-01");
+    expect(await ana.importPurchases({ ...file, knownImportAt })).toMatchObject(
+      { outcome: "imported" },
+    );
   });
 
   it("saves nothing when one row can't be saved", async () => {

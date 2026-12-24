@@ -37,7 +37,7 @@ type CheckImportProps = {
 
 /** What we found in the file, before anything is saved. */
 export const CheckImport = ({
-  file: { name, importedAt, ready, problems, skipped },
+  file: { name, importedAt, isSavedSince, ready, problems, skipped },
   hasFailed,
   isBusy,
   onImport,
@@ -53,14 +53,19 @@ export const CheckImport = ({
     <>
       <PageHeader
         title="Check your import"
-        text={`Nothing is saved yet. This is what we found in ${name}.`}
+        text={
+          isSavedSince
+            ? `This is what we found in ${name}.`
+            : `Nothing is saved yet. This is what we found in ${name}.`
+        }
       />
       <div className="page-width grid gap-4.5 pt-5 wrap-anywhere md:gap-7 md:pt-7.5">
         {importedAt && canImport && (
           <p role="status" className="rounded-[22px] bg-loss px-5.5 py-4.5">
             <strong className="font-extrabold">
-              You imported this file on{" "}
-              {formatDate(localDay(new Date(importedAt)))}.
+              {isSavedSince
+                ? "These cards are already saved."
+                : `You imported this file on ${formatDate(localDay(new Date(importedAt)))}.`}
             </strong>{" "}
             Importing it again adds these copies a second time.
           </p>

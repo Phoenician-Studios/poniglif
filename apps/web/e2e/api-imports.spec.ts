@@ -64,6 +64,11 @@ test("a file's rows through the API", async ({ page }) => {
   const again = await request.post(PREVIEW, { data: { fingerprint, rows } });
   expect(await again.json()).toMatchObject({ importedAt });
   expect(await saved()).toHaveLength(1);
-  expect((await send({ again: true })).status()).toBe(201);
+
+  // Importing again takes the date of the import the collector knows about, so
+  // sending the same request twice still saves the rows only once.
+  const repeat = { knownImportAt: importedAt };
+  expect((await send(repeat)).status()).toBe(201);
+  expect((await send(repeat)).status()).toBe(409);
   expect(await saved()).toHaveLength(2);
 });

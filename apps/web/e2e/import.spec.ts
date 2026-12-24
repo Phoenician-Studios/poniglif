@@ -156,8 +156,26 @@ test("a lost connection and a file already saved elsewhere", async ({
   await expect(page.getByText("We can’t tell whether")).toBeVisible();
   await page.unroute("**/api/v1/imports");
   await save.click();
-  await expect(page.getByText(/^You imported this file on/)).toBeVisible();
+  const isSaved = page.getByText("These cards are already saved.");
+  await expect(isSaved).toBeVisible();
   expect(await listSaved(page)).toHaveLength(1);
+
+  // The same happens to an import the collector asked to repeat.
+  await page.goto("/collection/import");
+  await choose(page, file);
+  await check(page);
+  const repeat = page.getByRole("button", { name: "Import again" });
+  await expect(repeat).toBeVisible();
+  await page.route("**/api/v1/imports", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await repeat.click();
+  await expect(page.getByText("We can’t tell whether")).toBeVisible();
+  await page.unroute("**/api/v1/imports");
+  await repeat.click();
+  await expect(isSaved).toBeVisible();
+  expect(await listSaved(page)).toHaveLength(2);
 });
 
 test("signed-out visitors are asked to sign in, and come back", async ({

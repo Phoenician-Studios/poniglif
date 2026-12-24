@@ -40,8 +40,12 @@ export type NewImport = Pick<
   "fingerprint" | "unmatchedRows" | "skippedRows"
 > & {
   purchases: NewPurchase[];
-  /** Saves the file even if this collector imported it before. */
-  again: boolean;
+  /**
+   * The last import of this file that the collector knows about, or null. The
+   * file is saved only if there's none after it, so a repeated request can't
+   * save it twice.
+   */
+  knownImportAt: Date | null;
 };
 
 export type ImportResult =
@@ -168,9 +172,10 @@ export const collectionOf = (db: Database, collectorId: string) => {
       unmatchedRows,
       skippedRows,
       purchases,
-      again,
+      knownImportAt,
     }: NewImport): Promise<ImportResult> => {
       const batchId = crypto.randomUUID();
+      const known = knownImportAt?.getTime() ?? null;
       const now = Date.now();
       const rows = purchases.map((details) => ({
         ...details,
@@ -178,15 +183,17 @@ export const collectionOf = (db: Database, collectorId: string) => {
       }));
 
       // Each select gives every column of its table, in the schema's order.
+      // An import is always later than the one before it, even by a millisecond.
       const [saved] = await db.batch([
         db
           .insert(importBatch)
           .select(
-            sql`select ${batchId}, ${collectorId}, ${fingerprint}, ${rows.length}, ${unmatchedRows}, ${skippedRows}, ${now}
-              where ${again ? 1 : 0} or not exists (
-                select 1 from import_batch
+            sql`select ${batchId}, ${collectorId}, ${fingerprint}, ${rows.length}, ${unmatchedRows}, ${skippedRows}, max(${now}, coalesce(last.at + 1, 0))
+              from (
+                select max(created_at) as at from import_batch
                 where user_id = ${collectorId} and fingerprint = ${fingerprint}
-              )`,
+              ) as last
+              where last.at is null or last.at = ${known}`,
           )
           .returning({ id: importBatch.id }),
         db.insert(purchase).select(

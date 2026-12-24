@@ -20,6 +20,8 @@ export type CheckedFile = {
   fingerprint: string;
   /** When the same file was imported before, or null. */
   importedAt: string | null;
+  /** The file was saved after this check, perhaps by a try that seemed to fail. */
+  isSavedSince?: boolean;
   ready: ReadyRow[];
   problems: RowProblem[];
   skipped: Skipped;
@@ -92,7 +94,7 @@ const checkFile = async (file: File): Promise<CheckedFile | string> => {
 const saveImport = (file: CheckedFile) =>
   post("/api/v1/imports", {
     fingerprint: file.fingerprint,
-    again: file.importedAt !== null,
+    knownImportAt: file.importedAt,
     unmatchedRows: file.problems.length,
     skippedRows: totalSkipped(file.skipped),
     purchases: file.ready.map(({ printing, details }) => ({
@@ -159,11 +161,12 @@ export const useImport = () => {
       work(async () => {
         const response = await saveImport(file);
         if (response.status === 409) {
-          // Saved in the meantime, such as in another window.
+          // Saved in the meantime, in another window or by a lost request.
           const { importedAt } = (await response.json()) as {
             importedAt: string;
           };
-          setStep({ name: "check", file: { ...file, importedAt } });
+          const saved = { ...file, importedAt, isSavedSince: true };
+          setStep({ name: "check", file: saved });
           return;
         }
         if (!response.ok) {
