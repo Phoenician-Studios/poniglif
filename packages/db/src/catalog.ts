@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "./index";
 import { card, cardSet, printing } from "./schema";
 
@@ -117,3 +117,43 @@ export const listPrintingsOfCard = (
     .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
     .where(eq(printing.cardNumber, cardNumber))
     .orderBy(...printingOrder);
+
+/** One JSON value, because D1 takes at most 100 values per statement. */
+const inList = (values: string[]) =>
+  sql`(select value from json_each(${JSON.stringify(values)}))`;
+
+/** Every English printing with one of these exact card numbers. */
+export const listPrintingsWithNumbers = (
+  db: Database,
+  cardNumbers: string[],
+): Promise<CatalogPrinting[]> =>
+  db
+    .select(printingColumns)
+    .from(printing)
+    .innerJoin(card, eq(card.number, printing.cardNumber))
+    .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
+    .where(
+      and(
+        eq(printing.language, "en"),
+        inArray(printing.cardNumber, inList(cardNumbers)),
+      ),
+    )
+    .orderBy(...printingOrder);
+
+export type CatalogSet = Pick<typeof cardSet.$inferSelect, "code" | "name">;
+
+export const listSets = (db: Database): Promise<CatalogSet[]> =>
+  db.select({ code: cardSet.code, name: cardSet.name }).from(cardSet);
+
+/** Whether every one of these printings is in the catalog. */
+export const hasPrintings = async (
+  db: Database,
+  ids: string[],
+): Promise<boolean> => {
+  const wanted = [...new Set(ids)];
+  const [found] = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(printing)
+    .where(inArray(printing.id, inList(wanted)));
+  return found?.total === wanted.length;
+};

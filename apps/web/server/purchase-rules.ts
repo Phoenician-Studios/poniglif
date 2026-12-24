@@ -1,4 +1,10 @@
-import { formatDate, latestDayAnywhere, parseUsd } from "@poniglif/core";
+import {
+  HIGHEST_COST_CENTS,
+  MOST_COPIES,
+  formatDate,
+  latestDayAnywhere,
+  parseUsd,
+} from "@poniglif/core";
 import {
   CARD_CONDITIONS,
   type PurchaseChange,
@@ -7,9 +13,6 @@ import {
 import { z } from "zod";
 
 /* The rules for a purchase, shared by the forms and the API. */
-
-const MOST_COPIES = 10_000;
-const HIGHEST_COST_CENTS = 100_000_000;
 
 const COPIES_NEEDED = "Enter a whole number of 1 or more.";
 const COST_FORMAT = "Enter an amount like 12.50.";

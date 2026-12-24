@@ -7,6 +7,7 @@ import {
   collectionOf,
   disposal,
   disposalAllocation,
+  importBatch,
   printing,
   purchase,
   user,
@@ -88,6 +89,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await db.delete(disposal);
   await db.delete(purchase);
+  await db.delete(importBatch);
 });
 
 describe("a collector's own collection", () => {
@@ -133,6 +135,89 @@ describe("a collector's own collection", () => {
       { ...free, firstSoldOn: null },
       { ...first, remainingQuantity: 1, firstSoldOn: "2026-10-20" },
     ]);
+  });
+});
+
+describe("importing a file", () => {
+  const file = {
+    fingerprint: "file-1",
+    unmatchedRows: 2,
+    skippedRows: 3,
+    purchases: [
+      bought,
+      { ...bought, printingId: "printing-2", quantity: 1, costCents: null },
+      { ...bought, costCents: 0, condition: "damaged" as const },
+    ],
+    again: false,
+  };
+
+  it("adds a purchase for each row, and gives their ids in the same order", async () => {
+    const ana = collectionOf(db, "ana");
+    const result = await ana.importPurchases(file);
+
+    if (result.outcome !== "imported") throw new Error(result.outcome);
+    const saved = await Promise.all(result.purchaseIds.map(ana.findPurchase));
+    expect(saved).toMatchObject(
+      file.purchases.map((row) => ({
+        ...row,
+        userId: "ana",
+        remainingQuantity: row.quantity,
+      })),
+    );
+    expect(await ana.listPurchases()).toHaveLength(3);
+    expect(await db.select().from(importBatch)).toMatchObject([
+      { userId: "ana", importedRows: 3, unmatchedRows: 2, skippedRows: 3 },
+    ]);
+  });
+
+  it("saves the same file twice only when asked to", async () => {
+    const ana = collectionOf(db, "ana");
+    expect(await ana.findLastImport("file-1")).toBeUndefined();
+    // Both at once, like a double press.
+    const results = await Promise.all([
+      ana.importPurchases(file),
+      ana.importPurchases(file),
+    ]);
+
+    expect(results.map(({ outcome }) => outcome).sort()).toEqual([
+      "imported",
+      "imported-before",
+    ]);
+    expect(results).toContainEqual({
+      outcome: "imported-before",
+      importedAt: await ana.findLastImport("file-1"),
+    });
+    expect(await ana.listPurchases()).toHaveLength(3);
+
+    await ana.importPurchases({ ...file, again: true });
+    expect(await ana.listPurchases()).toHaveLength(6);
+  });
+
+  it("saves nothing when one row can't be saved", async () => {
+    const ana = collectionOf(db, "ana");
+    const purchases = [bought, { ...bought, printingId: "nothing" }];
+
+    await expect(ana.importPurchases({ ...file, purchases })).rejects.toThrow();
+    expect(await ana.listPurchases()).toEqual([]);
+    expect(await ana.findLastImport("file-1")).toBeUndefined();
+  });
+
+  it("takes thousands of rows at once", async () => {
+    const ana = collectionOf(db, "ana");
+    const purchases = Array.from({ length: 2000 }, () => bought);
+
+    await ana.importPurchases({ ...file, purchases });
+    expect(await ana.countCards()).toBe(6000);
+  });
+
+  it("doesn't know about someone else's files", async () => {
+    await collectionOf(db, "ana").importPurchases(file);
+    const ben = collectionOf(db, "ben");
+
+    expect(await ben.findLastImport("file-1")).toBeUndefined();
+    expect(await ben.importPurchases(file)).toMatchObject({
+      outcome: "imported",
+    });
   });
 });
 
