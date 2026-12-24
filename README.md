@@ -19,7 +19,15 @@ Then open http://localhost:3000. The API is under `/api/v1`, and http://localhos
 
 `npm run build` makes the Workers build without starting it.
 
-## Test it
+## Check your work
+
+```sh
+npm run check
+```
+
+This runs everything in the table below, plus the Workers build. GitHub runs the same command on every pull request and on `main`, and it needs no Cloudflare account or keys.
+
+The browser tests need Chromium, which you install once with `npm run test:e2e:install`.
 
 | Command                | What it does                                                              |
 | ---------------------- | ------------------------------------------------------------------------- |
@@ -29,18 +37,4 @@ Then open http://localhost:3000. The API is under `/api/v1`, and http://localhos
 | `npm run lint`         | Checks the code for mistakes                                              |
 | `npm run format:check` | Checks the code style. `npm run format` fixes it                          |
 
-`npm run test:e2e` tests the Workers build, so run `npm run build` before it each time you change the app. It also needs a browser, which you install once with `npx playwright install chromium`.
-
-## Where things go
-
-| Folder               | What's in it                                                         |
-| -------------------- | -------------------------------------------------------------------- |
-| `apps/web`           | The site and its API                                                 |
-| `packages/core`      | Pure rules, such as prices and profit. No database, network or clock |
-| `workers/jobs`       | Daily jobs, imports and backups. Not created yet                     |
-| `packages/db`        | Database schema, migrations and sample data. Not created yet         |
-| `packages/providers` | Card and price sources, real and made-up. Not created yet            |
-
-Only `apps/web/open-next.config.ts` and `next.config.ts` may import from `@opennextjs/cloudflare`, so that we can change adapters later without touching the app.
-
-This repository is public. Keep secrets in `apps/web/.dev.vars`, which Git ignores.
+`npm run test:e2e` tests the Workers build. If you run it by itself, run `npm run build` first each time you change the app.
