@@ -12,7 +12,7 @@ export const formatUsd = (cents: number): string => {
   return usdFormatter.format(cents / 100);
 };
 
-/** Such as "+$2.50" or "−$2.50", for a gain or a loss. */
+/** Shows a gain or a loss with its sign, such as "+$22.14" or "−$3.00". */
 export const formatSignedUsd = (cents: number): string => {
   if (cents === 0) return formatUsd(0);
   return `${cents > 0 ? "+" : "−"}${formatUsd(Math.abs(cents))}`;

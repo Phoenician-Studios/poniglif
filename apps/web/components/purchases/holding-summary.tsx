@@ -1,7 +1,7 @@
 import { type Holding, formatSignedUsd, formatUsd } from "@poniglif/core";
 
 /** There may still be a last known price, which the page shows. */
-const NO_PRICE = "No price now";
+export const NO_PRICE = "No price now";
 
 type HoldingSummaryProps = {
   holding: Holding;

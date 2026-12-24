@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Invite } from "../../../components/account/invite";
 import { Announcement } from "../../../components/announcement";
-import { ButtonLink, ButtonRow } from "../../../components/button";
 import { cardHref } from "../../../components/card-href";
 import { CardTile } from "../../../components/card-tile";
 import { PageHeader } from "../../../components/page-header";
+import { Pager } from "../../../components/pager";
 import { SearchBox } from "../../../components/search-box";
 import { searchHref } from "../../../components/search-href";
 import { getDb } from "../../../server/db";
@@ -72,28 +72,11 @@ const SearchPage = async ({ searchParams }: PageProps<"/search">) => {
             </li>
           ))}
         </ul>
-        {lastPage > 1 && (
-          <nav aria-label="Pages" className="mt-12 grid justify-items-center">
-            <ButtonRow>
-              {page > 1 && (
-                <ButtonLink
-                  variant="secondary"
-                  href={searchHref(query, page - 1)}
-                >
-                  Previous
-                </ButtonLink>
-              )}
-              {page < lastPage && (
-                <ButtonLink
-                  variant="secondary"
-                  href={searchHref(query, page + 1)}
-                >
-                  Next
-                </ButtonLink>
-              )}
-            </ButtonRow>
-          </nav>
-        )}
+        <Pager
+          page={page}
+          lastPage={lastPage}
+          hrefOf={(number) => searchHref(query, number)}
+        />
       </section>
     </>
   );

@@ -41,7 +41,8 @@ const searchableText = sql`lower(replace(${card.name}, '’', '''') || ' ' || ${
 /** Not LIKE, because D1 refuses LIKE patterns over 50 bytes. */
 const hasWord = (word: string) => sql`instr(${searchableText}, ${word}) > 0`;
 
-const printingColumns = {
+/** What a card tile shows, from printing, card and cardSet joined. */
+export const printingColumns = {
   id: printing.id,
   cardNumber: card.number,
   name: card.name,

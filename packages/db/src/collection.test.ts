@@ -5,6 +5,7 @@ import {
   card,
   collectionOf,
   disposal,
+  marketSale,
   printing,
   purchase,
   user,
@@ -216,5 +217,72 @@ describe("someone else's collection", () => {
 
   it("can't be reached without saying whose it is", () => {
     expect(() => collectionOf(db, "")).toThrow();
+  });
+});
+
+describe("what a collector owns now", () => {
+  it("lists each printing once, with only the purchases that have copies left", async () => {
+    const ana = collectionOf(db, "ana");
+    const soldOut = await ana.addPurchase(bought);
+    const left = await ana.addPurchase({ ...bought, costCents: null });
+    const other = await ana.addPurchase({
+      ...bought,
+      printingId: "printing-2",
+    });
+    await collectionOf(db, "ben").addPurchase(bought);
+    await sell(soldOut.id, 3);
+    await sell(left.id, 1);
+
+    const owned = await ana.listOwnedPrintings();
+
+    expect(owned.map(({ printing }) => printing.id)).toEqual([
+      "printing-1",
+      "printing-2",
+    ]);
+    expect(owned[0]).toMatchObject({
+      printing: { name: "Test card", setName: "Test set" },
+      purchases: [{ id: left.id, remainingQuantity: 2, costCents: null }],
+    });
+    expect(owned[1]!.purchases.map(({ id }) => id)).toEqual([other.id]);
+  });
+
+  it("gets the market sales of only those printings, between two days", async () => {
+    const ana = collectionOf(db, "ana");
+    const sale = (id: string, printingId: string, soldOn: string) => ({
+      id,
+      printingId,
+      soldOn,
+      priceCents: 100,
+      title: "A sale",
+      provider: "test",
+      providerId: id,
+    });
+    await db
+      .insert(marketSale)
+      .values([
+        sale("before", "printing-1", "2026-11-23"),
+        sale("first", "printing-1", "2026-11-24"),
+        sale("last", "printing-1", "2026-12-24"),
+        sale("after", "printing-1", "2026-12-25"),
+        sale("not-owned", "printing-2", "2026-12-01"),
+      ]);
+    const { id } = await ana.addPurchase(bought);
+    // Two purchases of one printing don't repeat its sales.
+    await ana.addPurchase(bought);
+    const soldOut = await ana.addPurchase({
+      ...bought,
+      printingId: "printing-2",
+    });
+    await sell(soldOut.id, 3);
+
+    const list = () => ana.listMarketSalesOfOwned("2026-11-24", "2026-12-24");
+    expect((await list()).map(({ soldOn }) => soldOn).sort()).toEqual([
+      "2026-11-24",
+      "2026-12-24",
+    ]);
+
+    await sell(id, 3);
+    expect(await list()).toHaveLength(2);
+    await db.delete(marketSale);
   });
 });

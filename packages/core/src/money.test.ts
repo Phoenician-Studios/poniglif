@@ -20,12 +20,12 @@ describe("formatUsd", () => {
 });
 
 describe("formatSignedUsd", () => {
-  it.each([
-    [250, "+$2.50"],
-    [0, "$0.00"],
-    [-250, "−$2.50"],
-  ])("formats %i cents as %s", (cents, expected) => {
-    expect(formatSignedUsd(cents)).toBe(expected);
+  it("shows a gain and a loss with their signs, and zero without one", () => {
+    expect([2214, -300, 0].map(formatSignedUsd)).toEqual([
+      "+$22.14",
+      "−$3.00",
+      "$0.00",
+    ]);
   });
 });
 
