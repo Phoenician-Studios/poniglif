@@ -8,10 +8,7 @@ import {
 } from "@poniglif/db";
 import { APIError, type BetterAuthOptions, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import {
-  createAuthEndpoint,
-  createAuthMiddleware,
-} from "better-auth/api";
+import { createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -289,6 +286,16 @@ export const createAuth = ({
 };
 
 export type Auth = ReturnType<typeof createAuth>;
+
+/** Whose password a reset link is for, or nothing if it no longer works. */
+export const emailForResetLink = async (auth: Auth, token: string) => {
+  const { internalAdapter } = await auth.$context;
+  const link = await internalAdapter.findVerificationValue(
+    `reset-password:${token}`,
+  );
+  if (!link || link.expiresAt < new Date()) return undefined;
+  return (await internalAdapter.findUserById(link.value))?.email;
+};
 
 const signUpBody = z.object({
   email: z.email(),
