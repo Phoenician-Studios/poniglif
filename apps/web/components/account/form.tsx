@@ -1,21 +1,8 @@
 "use client";
 
-import {
-  type ComponentProps,
-  type ReactNode,
-  useSyncExternalStore,
-} from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Button } from "../button";
-
-const never = () => () => {};
-
-/** False until the page's scripts can handle the form. */
-const useIsReady = () =>
-  useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
+import { useIsReady } from "./use-is-ready";
 
 type FormProps = Pick<ComponentProps<"form">, "onSubmit"> & {
   children: ReactNode;
