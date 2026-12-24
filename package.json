@@ -13,6 +13,8 @@
     "dev": "npm run dev --workspace @poniglif/web",
     "build": "npm run build --workspace @poniglif/web",
     "preview": "npm run preview --workspace @poniglif/web",
+    "db:generate": "npm run generate --workspace @poniglif/db --",
+    "db:reset": "npm run reset --workspace @poniglif/db",
     "check": "npm run check:static && npm run build && npm run test:e2e",
     "check:static": "node scripts/run-parallel.mjs typecheck lint format:check test",
     "format": "prettier --write .",

@@ -1,0 +1,21 @@
+{
+  "name": "@poniglif/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "drizzle-kit generate",
+    "reset": "node scripts/reset-local.mjs",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4"
+  }
+}

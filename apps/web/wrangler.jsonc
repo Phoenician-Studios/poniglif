@@ -8,6 +8,13 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "one-piece-local",
+      "migrations_dir": "../../packages/db/migrations",
+    },
+  ],
   // These public addresses would bypass Cloudflare Access on the test site.
   "workers_dev": false,
   "preview_urls": false,

@@ -19,6 +19,30 @@ Then open http://localhost:3000. The API is under `/api/v1`, and http://localhos
 
 `npm run build` makes the Workers build without starting it.
 
+## The database
+
+The app uses [Cloudflare D1](https://developers.cloudflare.com/d1/), a SQLite database. On your machine it's a local file, so you don't need a Cloudflare account. To create it and fill it with sample data, run:
+
+```sh
+npm run db:reset
+```
+
+Run the same command whenever you want a fresh start. It deletes everything in your local database first. If the app is running, stop it before you reset and start it again after.
+
+The sample data is all made up: a few cards with several printings, one collector with a collection, and market sales dated over the last couple of months. The sales are dated from the day you reset, so reset again if they get old.
+
+To look at the data, run a query from `apps/web`:
+
+```sh
+npx wrangler d1 execute DB --local --command "select * from printing"
+```
+
+To change the tables:
+
+1. Edit `packages/db/src/schema.ts`.
+2. Run `npm run db:generate -- --name what_changed`. It writes a new SQL migration in `packages/db/migrations`. Never edit a migration that's already merged.
+3. Update `packages/db/sample-data.sql` if needed, then run `npm run db:reset`.
+
 ## Check your work
 
 ```sh
