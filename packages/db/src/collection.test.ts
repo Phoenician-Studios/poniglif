@@ -9,6 +9,7 @@ import {
   marketSale,
   printing,
   purchase,
+  salesCheck,
   user,
 } from "./index";
 import { openEmptyDatabase } from "./testing/empty-database";
@@ -351,7 +352,7 @@ describe("what a collector owns now", () => {
     expect(owned[1]!.purchases.map(({ id }) => id)).toEqual([other.id]);
   });
 
-  it("gets the market sales of only those printings, between two days", async () => {
+  it("gets the recent market sales of only those printings", async () => {
     const ana = collectionOf(db, "ana");
     const sale = (id: string, printingId: string, soldOn: string) => ({
       id,
@@ -380,14 +381,23 @@ describe("what a collector owns now", () => {
     });
     await sell(soldOut.id, 3);
 
-    const list = () => ana.listMarketSalesOfOwned("2026-11-24", "2026-12-24");
+    const list = () => ana.listMarketSalesOfOwned("2026-12-24", 30);
     expect((await list()).map(({ soldOn }) => soldOn).sort()).toEqual([
       "2026-11-24",
       "2026-12-24",
     ]);
 
+    // Sales were last gathered the day before, so that day's price stays.
+    const { cardNumber } = (await ana.listOwnedPrintings())[0]!.printing;
+    await db.insert(salesCheck).values({ cardNumber, checkedOn: "2026-12-23" });
+    expect(await list()).toMatchObject([
+      { soldOn: "2026-11-23", pricedOn: "2026-12-23" },
+      { soldOn: "2026-11-24", pricedOn: "2026-12-23" },
+    ]);
+
     await sell(id, 3);
     expect(await list()).toHaveLength(2);
+    await db.delete(salesCheck);
     await db.delete(marketSale);
   });
 });

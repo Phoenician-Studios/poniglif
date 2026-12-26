@@ -7,6 +7,7 @@ export * from "./collection";
 export * from "./jobs";
 export * from "./market-sales";
 export * from "./provider-usage";
+export * from "./sales-check";
 export * from "./schema";
 
 /** Wraps a Cloudflare D1 binding in typed queries. */

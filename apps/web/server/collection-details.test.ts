@@ -42,11 +42,12 @@ const collectionWith = (
 ) => ({
   listDisposals: async () => sales,
   listOwnedPrintings: async () => printings,
-  listMarketSalesOfOwned: async (_: string, lastDay: string) =>
+  listMarketSalesOfOwned: async (today: string) =>
     prices.map(([printingId, priceCents]) => ({
       printingId,
       priceCents,
-      soldOn: lastDay,
+      soldOn: today,
+      pricedOn: today,
     })),
 });
 
