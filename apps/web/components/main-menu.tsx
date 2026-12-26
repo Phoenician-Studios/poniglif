@@ -6,12 +6,15 @@ import { AppLink } from "./app-link";
 const LINKS = [
   { href: "/collection", name: "My collection", marker: "translate-x-0" },
   { href: "/search", name: "Search", marker: "translate-x-full" },
+  { href: "/decks", name: "Decks", marker: "translate-x-[200%]" },
 ] as const;
 
 /** Pages with no place of their own in the menu, such as a card's page. */
 const sectionOf = (pathname: string) => {
   if (pathname.startsWith("/cards/")) return "/search";
-  return pathname.startsWith("/collection/") ? "/collection" : pathname;
+  return (
+    LINKS.find(({ href }) => pathname.startsWith(`${href}/`))?.href ?? pathname
+  );
 };
 
 /** At the bottom of the screen on phones, and at the top right from 768px. */
@@ -22,11 +25,11 @@ export const MainMenu = () => {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-(--page-side) bottom-4 z-25 grid grid-cols-2 rounded-full bg-ink p-1.25 shadow-[0_12px_30px_#1c243366] md:relative md:inset-auto md:ml-auto md:shadow-none"
+      className="fixed inset-x-(--page-side) bottom-4 z-25 grid grid-cols-3 rounded-full bg-ink p-1.25 shadow-[0_12px_30px_#1c243366] md:relative md:inset-auto md:ml-auto md:shadow-none"
     >
       <span
         aria-hidden="true"
-        className={`absolute inset-y-1.25 left-1.25 w-[calc(50%-5px)] rounded-full bg-surface transition-transform duration-500 ease-spring ${current?.marker ?? "opacity-0"}`}
+        className={`absolute inset-y-1.25 left-1.25 w-[calc((100%-10px)/3)] rounded-full bg-surface transition-transform duration-500 ease-spring ${current?.marker ?? "opacity-0"}`}
       />
       {LINKS.map(({ href, name }) => (
         <AppLink

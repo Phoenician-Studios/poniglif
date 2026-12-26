@@ -3,6 +3,7 @@ export { copiesFirstSold, resellCopies, sellCopies } from "./copies";
 export * from "./csv";
 export * from "./dates";
 export * from "./deck";
+export * from "./deck-summary";
 export * from "./deck-rules";
 export { type Holding, holdingOf } from "./holding";
 export { formatSignedUsd, formatUsd, parseUsd } from "./money";

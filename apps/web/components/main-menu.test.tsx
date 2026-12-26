@@ -18,7 +18,7 @@ const renderAt = (pathname: string) => {
 };
 
 describe("the main menu", () => {
-  it("links to My collection and Search", () => {
+  it("links to My collection, Search and Decks", () => {
     const menu = renderAt("/collection");
 
     expect(
@@ -28,12 +28,14 @@ describe("the main menu", () => {
     ).toEqual([
       ["My collection", "/collection"],
       ["Search", "/search"],
+      ["Decks", "/decks"],
     ]);
   });
 
   it.each([
     ["/collection", "My collection"],
     ["/search", "Search"],
+    ["/decks", "Decks"],
   ])("marks the current page on %s", (pathname, name) => {
     const menu = renderAt(pathname);
 
@@ -50,7 +52,7 @@ describe("the main menu", () => {
       menu
         .getAllByRole("link")
         .map((link) => link.getAttribute("aria-current")),
-    ).toEqual([null, "true"]);
+    ).toEqual([null, "true", null]);
   });
 
   it("shows the import as part of My collection", () => {
@@ -60,7 +62,17 @@ describe("the main menu", () => {
       menu
         .getAllByRole("link")
         .map((link) => link.getAttribute("aria-current")),
-    ).toEqual(["true", null]);
+    ).toEqual(["true", null, null]);
+  });
+
+  it("shows the deck builder as part of Decks", () => {
+    const menu = renderAt("/decks/one");
+
+    expect(
+      menu
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("aria-current")),
+    ).toEqual([null, null, "true"]);
   });
 
   it("marks nothing on a page that isn't in the menu", () => {

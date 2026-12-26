@@ -21,6 +21,13 @@
   --color-danger: #a83a36; /* error messages and removing things */
   --color-line: #e2e0da; /* thin lines in a chart */
   --color-mark: #7e8ca6; /* the dots in a chart */
+  --color-problem: #f1dad6; /* behind something that needs fixing */
+  --color-card-red: #b8443f; /* the game's six colors, in charts */
+  --color-card-green: #5e9a78;
+  --color-card-blue: #5b8fb5;
+  --color-card-purple: #8480b5;
+  --color-card-black: #1c2433;
+  --color-card-yellow: #d9ac62;
   --color-stripe-gold: #ebc46c; /* the stripes between pages */
   --color-stripe-sky: #9cc3d8;
 
@@ -38,12 +45,19 @@
   --animate-sheet: sheet 0.55s cubic-bezier(0.2, 1.2, 0.35, 1) backwards;
   --animate-flip-in: flip-in 1.15s cubic-bezier(0.2, 1.1, 0.3, 1) backwards;
   --animate-slam: slam 0.5s 0.75s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  --animate-pop: pop 0.3s cubic-bezier(0.2, 1.2, 0.35, 1) backwards;
   --animate-appear-late: appear 0.01s 0.3s backwards;
 
   @keyframes rise {
     from {
       opacity: 0;
       transform: translateY(60px);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
     }
   }
   @keyframes sheet {

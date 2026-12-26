@@ -156,7 +156,8 @@ export const cardSet = sqliteTable(
 
 /**
  * One row per card number. Its versions, such as parallels, are printings. The
- * type is unknown until the details that decks need are loaded.
+ * type is unknown until the details that decks need are loaded. A detail that a
+ * card doesn't have is empty, not zero.
  */
 export const card = sqliteTable("card", {
   number: text("number").primaryKey(),
@@ -345,6 +346,43 @@ export const marketSale = sqliteTable(
     check("market_sale_price_cents", wholeNumber(table.priceCents, 0)),
     check("market_sale_sold_on", plainDate(table.soldOn)),
     index("market_sale_printing_sold_on").on(table.printingId, table.soldOn),
+  ],
+);
+
+export const deck = sqliteTable(
+  "deck",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Empty until the collector picks one. */
+    leaderNumber: text("leader_number").references(() => card.number),
+    format: text("format", { enum: ["standard", "extra"] })
+      .notNull()
+      .default("standard"),
+    createdAt: recordedAt("created_at"),
+    updatedAt: recordedAt("updated_at").$onUpdate(() => new Date()),
+  },
+  (table) => [index("deck_user").on(table.userId)],
+);
+
+/** By card number, because any printing of a card can be played. */
+export const deckCard = sqliteTable(
+  "deck_card",
+  {
+    deckId: text("deck_id")
+      .notNull()
+      .references(() => deck.id, { onDelete: "cascade" }),
+    cardNumber: text("card_number")
+      .notNull()
+      .references(() => card.number),
+    quantity: integer("quantity").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.deckId, table.cardNumber] }),
+    check("deck_card_quantity", wholeNumber(table.quantity, 1)),
   ],
 );
 

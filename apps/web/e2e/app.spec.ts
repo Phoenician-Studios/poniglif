@@ -37,7 +37,7 @@ test("every page has the site name and the menu, and fits the screen", async ({
     ).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-    ).toHaveText(["My collection", "Search"]);
+    ).toHaveText(["My collection", "Search", "Decks"]);
     expect(await fitsTheScreen(page), `${path} fits`).toBe(true);
   }
 

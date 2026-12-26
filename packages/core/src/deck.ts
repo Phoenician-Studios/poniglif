@@ -36,5 +36,8 @@ export const DECK_SIZE = 50;
 /** Of one card number, unless the card itself says otherwise. */
 export const MOST_COPIES_IN_DECK = 4;
 
-export const sharesColor = (leader: DeckCard, card: DeckCard): boolean =>
-  card.colors.some((color) => leader.colors.includes(color));
+/** Whether a card can go in a deck with this Leader. */
+export const sharesColor = (
+  leader: Pick<DeckCard, "colors">,
+  card: Pick<DeckCard, "colors">,
+): boolean => card.colors.some((color) => leader.colors.includes(color));

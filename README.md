@@ -53,7 +53,7 @@ On your machine, sign-up works without any keys. No email is sent. To read the e
 
 ### Private data
 
-Each collector's purchases and sales are private. In a page, `requireCollector("/this-page")` sends visitors to sign in. In an API route, `getCollector()` gives nothing when nobody is signed in. Both give you `collection`, which only reaches that collector's rows. The lint check stops pages, routes and jobs from using the private tables in any other way.
+Each collector's purchases, sales and decks are private. In a page, `requireCollector("/this-page")` sends visitors to sign in. In an API route, `getCollector()` gives nothing when nobody is signed in. Both give you `collection`, which only reaches that collector's rows. The lint check stops pages, routes and jobs from using the private tables in any other way.
 
 ### Settings and keys
 
@@ -109,6 +109,25 @@ Collectr doesn't publish its format. The column names come from other tools that
 `apps/web/server/collection-details.ts` loads everything a collector owns, with prices, for both the page and the API. A card's value is its Current Price times the copies owned, and its gain is the value minus the cost. A card with no price or an unknown cost has no gain, and comes last when sorting by it. A card without a Current Price isn't part of the total.
 
 The order and the page are in the address, so they survive a reload and work without JavaScript. "Newest" goes by when copies were added to the site, not by their purchase date.
+
+## Decks
+
+A collector builds a deck at `/decks`: a Leader and up to 50 cards. Decks are saved by card number, because any printing of a card can be played. They can be saved unfinished, and they can break the game's rules. The builder stops at 4 copies of a card and marks the ones that don't share a color with the Leader, but the server only refuses more than 50 cards, unknown cards, and cards of a type that can't go there.
+
+Changes count once the collector presses "Save deck". Until then the browser keeps them, so a reload or the back button doesn't lose them. If the deck was saved somewhere else in the meantime, the kept changes are dropped.
+
+- `packages/core/src/deck.ts` has the types that everything about decks shares, and `deck-summary.ts` counts cards by play cost, color and type.
+- `collection.decks` reads and changes the signed-in collector's decks, and no one else's.
+- `/api/v1/decks` does everything the pages do. `PUT /api/v1/decks/{id}` replaces the whole deck, `PATCH` only renames it, and `POST /api/v1/decks/{id}/copies` copies it.
+- `/api/v1/cards` finds cards for a deck, one per card number. `/api/v1/printings` lists every printing instead.
+
+### Card details
+
+Decks need more about a card than its name: its type, colors, cost, power, counter, attribute, traits, effect and block number. A new card starts with the type `unknown`, and the builder leaves it out until its details are loaded.
+
+`saveCardDetails` in `packages/db/src/card-details.ts` loads them, from any source. It only changes cards that are already in the catalog, stores a detail that a card doesn't have as empty, and changes nothing when the same details are loaded again.
+
+**No source of real details is chosen yet.** The card data providers we picked don't have them, so only the made-up sample cards work in the builder today. Whichever source is picked has to give all nine details above. Once it's there, compare 20 cards, with at least one of each type, against the official card list.
 
 ## Prices
 
