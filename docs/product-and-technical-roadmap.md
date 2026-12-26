@@ -169,9 +169,10 @@ OP-14 built the `user` table and the tables from `card_set` to `market_sale`. Th
 | `purchase` | User, Printing, quantity, remaining quantity, Cost per copy, date | Cost may be empty (unknown) or 0. Remaining can't go below 0 |
 | `disposal` | User, Printing, quantity, price per copy, fees, date | |
 | `disposal_allocation` | Which Purchases a Disposal used, and how many copies | Records oldest-first or the collector's pick |
-| `market_sale` | Printing, price, sold date, title, provider's id | Unique on provider and provider id |
+| `market_sale` | Printing, price, shipping, sold date, title, provider's id | Unique on provider and provider id |
 | `unmatched_sale` | Sales we couldn't match, with the reason | Never guessed |
-| `printing_price` | Current Price, low-data mark, last known price and its date | One row per Printing |
+| `reference_price` | What each Printing roughly sells for on TCGplayer | Only used to match sales, never shown |
+| `sales_check` | The last day each card's sales were gathered | Its prices are worked out for that day |
 | `job_run`, `provider_usage` | What each job did, and what it spent | Drives the budget stop |
 | `import_batch` | User, file fingerprint, row counts | Powers the duplicate-file warning |
 | `deck`, `deck_card` | User, name, Leader, format, cards and quantities | Points at a Card, not a Printing |
@@ -214,11 +215,11 @@ The rule, from OP-6: take sales from the last 30 days, find the median, drop sal
 
 The daily job:
 
-1. Check the month's spend. Stop if the next request could pass $100.
+1. Count each request before it's sent, and stop at the plan's limit. No allowed choice of plans costs more than $100 a month together.
 2. Ask CompsAPI for new sales by card number, in small batches through a queue. Cards in people's collections are checked daily, and the rest weekly.
 3. Drop graded cards, Japanese cards and lots. Match the rest to exactly one Printing by title and price, using TCGPriceAPI's reference price, or set them aside.
-4. Work out prices again for every Printing with a sale in the window or one that just left it. A price can change on a day with no new sales, because old ones expire.
-5. Record the run. If it fails, keep yesterday's prices with their date and tell the team.
+4. Save the card's sales together with the day of the check. Prices aren't stored. Each page works them out from the sales, for the day of the last check, so they stay the same with their date while a provider is down.
+5. Record the run, so the team can be told if it failed.
 
 Every provider sits behind one interface. A made-up source with the same interface is used in development and tests, and a setting picks which one runs.
 
