@@ -153,6 +153,20 @@ To change the tables:
 
 To run it on your machine, use `npm run jobs`. It shares the database of `npm run dev`, and has its own local queue. Start a schedule by opening `http://localhost:8788/__scheduled?cron=`, followed by its time.
 
+### Backups
+
+`workers/backup` is a worker of its own, so the code that can read every backup does nothing else. Every night it copies the database to private storage, which keeps it for 30 days. It writes SQL that fills an empty database, and records the run in `job_run`.
+
+Someone who deletes their account must stay deleted after a restore. A trigger keeps the ids of deleted accounts in `deleted_account`, and the worker copies them to the same storage every five minutes. `scripts/restore-database.mjs` uses that list.
+
+A new table is in the backup without any extra work. If its rows could let someone in, such as tokens, add it to `EMPTY_IN_BACKUP` in `workers/backup/src/dump.ts`. If it can grow large and holds nothing private, add it to `READ_IN_PAGES`.
+
+[Restore the database](docs/restore-the-database.md) has the steps.
+
+### When a job fails
+
+Every day, `.github/workflows/check-jobs.yml` opens a GitHub issue if a job's last run failed or is late. To watch another job, add it to `JOBS` in `scripts/check-jobs.mjs`. The repository is public, so an issue only has the job's name, a time and the type of error.
+
 ### Data providers
 
 Cards and sales come from outside providers. `packages/providers` holds one interface for each, `CatalogSource` and `SalesSource`, so a provider can be replaced without touching the jobs. `createAskProvider` sends the requests, checks the shape of the answers and turns a "too many requests" answer into an error that says how long to wait. Its errors never repeat an answer or a key.
