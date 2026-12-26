@@ -57,7 +57,14 @@ export const readSet = (listed: string): SourceSet => {
     : { id: listed, code: codeFromName(listed), name: listed };
 };
 
-/** "(Parallel)" or "[Winner]" after a space. "Mr.1(Daz.Bonez)" is one name. */
+/**
+ * Real names that are part of a card's name, such as "Mr.1(Daz.Bonez)". The
+ * provider sometimes writes a space before them, which makes them look like notes.
+ */
+const REAL_NAME =
+  /\s+(?=\((?:Daz\.Bonez|Bentham|Galdino|Zala|Babe|Gem|Mikita|Drophy|Marianne)\))/;
+
+/** "(Parallel)" or "[Winner]" after a space. */
 const NOTE = /\s+(?:\(([^()]*)\)|\[([^[\]]*)\])/g;
 
 /**
@@ -69,10 +76,11 @@ export const readName = (
   cardNumber: string,
 ): Pick<SourcePrinting, "name" | "variant"> => {
   const shortNumber = cardNumber.split("-")[1];
-  const notes = [...listed.matchAll(NOTE)]
+  const text = listed.replace(REAL_NAME, "");
+  const notes = [...text.matchAll(NOTE)]
     .map(([, round, square]) => (round ?? square ?? "").trim())
     .filter((note) => note && note !== cardNumber && note !== shortNumber);
-  const name = listed
+  const name = text
     .replace(NOTE, "")
     .replace(new RegExp(`\\s+-\\s+${cardNumber}$`), "")
     .trim();

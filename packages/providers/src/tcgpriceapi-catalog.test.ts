@@ -32,7 +32,9 @@ describe("reading a card's name", () => {
       "Tobin Reed",
       "Regional 2024 Vol. 2, Winner",
     ],
+    ["Tobin Reed (Parallel) (002)", "Tobin Reed", "Parallel"],
     ["Mr.9(Old Tobin) (Parallel)", "Mr.9(Old Tobin)", "Parallel"],
+    ["Mr.1 (Daz.Bonez) (Parallel)", "Mr.1(Daz.Bonez)", "Parallel"],
     ["Raise the Lanterns!!", "Raise the Lanterns!!", "Regular"],
   ])("splits %s", (listed, name, variant) => {
     expect(readName(listed, "TS01-002")).toEqual({ name, variant });
