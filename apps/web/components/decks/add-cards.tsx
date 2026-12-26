@@ -1,11 +1,16 @@
 "use client";
 
-import { MAIN_DECK_TYPES, type MainDeckType } from "@poniglif/core";
+import {
+  type CardStock,
+  MAIN_DECK_TYPES,
+  type MainDeckType,
+} from "@poniglif/core";
 import type { CatalogCard } from "@poniglif/db";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field } from "../account/fields";
 import { CardLine, QuantityStepper } from "./card-line";
 import { FoundCardsList } from "./found-cards";
+import { stockText } from "./stock-wording";
 import { useCardSearch } from "./use-card-search";
 import { TYPE_NAMES, cardsText, colorsText } from "./wording";
 
@@ -15,6 +20,9 @@ const PILL =
 type AddCardsProps = {
   leader: CatalogCard | null;
   quantityOf: (number: string) => number;
+  stockOf: (number: string) => CardStock | undefined;
+  /** Has the cards on the screen looked up in the collection. */
+  askStock: (numbers: string[]) => void;
   onLess: (card: CatalogCard) => void;
   onMore: (card: CatalogCard) => void;
 };
@@ -23,21 +31,36 @@ type AddCardsProps = {
 export const AddCards = ({
   leader,
   quantityOf,
+  stockOf,
+  askStock,
   onLess,
   onMore,
 }: AddCardsProps) => {
   const [query, setQuery] = useState("");
   const [type, setType] = useState<MainDeckType>();
+  const [isOwned, setIsOwned] = useState(false);
   const found = useCardSearch({
     query,
     types: type ? [type] : MAIN_DECK_TYPES,
     colors: leader?.colors,
+    isOwned,
   });
+  const { cards } = found;
+
+  useEffect(
+    () => askStock(cards.map(({ number }) => number)),
+    [askStock, cards],
+  );
+
+  const aboutOf = (number: string) => {
+    const stock = stockOf(number);
+    return stock && stockText(stock);
+  };
 
   return (
     <section
       aria-labelledby="add-cards"
-      className="grid animate-rise grid-cols-[minmax(0,1fr)] gap-4 rounded-box bg-surface px-5 py-6 md:px-6 min-[69rem]:px-8"
+      className="grid grid-cols-[minmax(0,1fr)] gap-4"
     >
       <div>
         <h2 id="add-cards" className="display text-[21px] md:text-2xl">
@@ -76,14 +99,27 @@ export const AddCards = ({
           </button>
         ))}
       </div>
+      <label className="flex min-h-11 items-center gap-3 font-bold">
+        <input
+          type="checkbox"
+          checked={isOwned}
+          onChange={({ target }) => setIsOwned(target.checked)}
+          className="size-6 flex-none accent-ink"
+        />
+        Only cards I own
+      </label>
       <FoundCardsList
         found={found}
         countOf={cardsText}
-        emptyText="No cards match. Check the spelling, or choose All."
+        emptyText={
+          isOwned
+            ? "No cards match. Check the spelling, or include cards you don’t own."
+            : "No cards match. Check the spelling, or choose All."
+        }
         className="*:border-line *:py-2.75 *:not-last:border-b-2"
       >
         {(card) => (
-          <CardLine card={card}>
+          <CardLine card={card} about={aboutOf(card.number)}>
             <QuantityStepper
               card={card}
               quantity={quantityOf(card.number)}

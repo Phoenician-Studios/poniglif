@@ -285,12 +285,17 @@ test("the deck screens fit every width and break no rule", async ({ page }) => {
       );
       expect(fits, `${screen} fits ${width}px`).toBe(true);
       for (const names of rows) {
-        const boxes = await Promise.all(
+        const buttons = await Promise.all(
           names.map((name) =>
             page
               .getByRole("button", { name, exact: true, includeHidden: true })
-              .boundingBox(),
+              // Phones and computers each have their own "Add cards".
+              .filter({ visible: true })
+              .all(),
           ),
+        );
+        const boxes = await Promise.all(
+          buttons.flat().map((button) => button.boundingBox()),
         );
         const shown = boxes.filter((box) => box !== null);
         const tops = new Set(shown.map(({ y }) => Math.round(y)));
@@ -319,7 +324,7 @@ test("the deck screens fit every width and break no rule", async ({ page }) => {
   await expect(status(page)).toContainText("9 of 50");
   await checkWidths("the deck", [
     ["Save deck", "Copy deck list"],
-    ["Deck (9)", "Add cards"],
+    ["Deck (9)", "Add cards", "Missing (10)"],
   ]);
   await page.setViewportSize({ width: 390, height: 900 });
   await show(page, "Add cards");

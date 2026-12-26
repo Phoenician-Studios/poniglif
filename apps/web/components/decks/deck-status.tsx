@@ -1,5 +1,6 @@
 import { DECK_SIZE, countCards } from "@poniglif/core";
 import type { CatalogCard } from "@poniglif/db";
+import type { ReactNode } from "react";
 import type { Draft } from "./draft-store";
 import { Meter } from "./meter";
 import { misfitsIn } from "./use-deck-draft";
@@ -12,6 +13,8 @@ type DeckStatusProps = {
   draft: Draft;
   total: number;
   hasChanges: boolean;
+  /** Goes below the bar, such as how much of the deck is owned. */
+  children?: ReactNode;
   onTakeAll: (card: CatalogCard) => void;
   onTakeMisfits: () => void;
 };
@@ -21,6 +24,7 @@ export const DeckStatus = ({
   draft: { leader, cards },
   total,
   hasChanges,
+  children,
   onTakeAll,
   onTakeMisfits,
 }: DeckStatusProps) => {
@@ -33,6 +37,7 @@ export const DeckStatus = ({
     >
       <p className="display text-[32px]">{countText(total)}</p>
       <Meter share={total / DECK_SIZE} color="fill-primary" isTall />
+      {children}
       {hasChanges && (
         <p className="text-[15px] font-semibold text-ink-muted">
           You have changes that aren’t saved yet.

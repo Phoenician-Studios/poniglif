@@ -1,4 +1,5 @@
-import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { inList } from "./in-list";
 import type { Database } from "./index";
 import { marketSale, printing, salesCheck } from "./schema";
 
@@ -17,6 +18,11 @@ export type PrintingSale = {
  */
 export const pricedOnFor = (today: string) =>
   sql<string>`min(coalesce(${salesCheck.checkedOn}, ${today}), ${today})`;
+
+export type RecentSale = Omit<PrintingSale, "id"> & {
+  /** The day to work out the price for: when sales were last gathered. */
+  pricedOn: string;
+};
 
 /** The day to work out one card's prices for. */
 export const findPricedOn = async (
@@ -67,4 +73,41 @@ export const listMarketSales = (
       ),
     )
     .orderBy(desc(marketSale.soldOn), marketSale.id);
+};
+
+type RecentSalesOfCards = {
+  cardNumbers: string[];
+  today: string;
+  /** How many days of sales to get. */
+  days: number;
+};
+
+/**
+ * The sales behind the Current Prices of these cards, for every printing that
+ * the provider still lists.
+ */
+export const listRecentSalesOfCards = (
+  db: Database,
+  { cardNumbers, today, days }: RecentSalesOfCards,
+): Promise<(RecentSale & { cardNumber: string })[]> => {
+  const pricedOn = pricedOnFor(today);
+  return db
+    .select({
+      cardNumber: printing.cardNumber,
+      printingId: marketSale.printingId,
+      priceCents: marketSale.priceCents,
+      soldOn: marketSale.soldOn,
+      pricedOn,
+    })
+    .from(printing)
+    .innerJoin(marketSale, eq(marketSale.printingId, printing.id))
+    .leftJoin(salesCheck, eq(salesCheck.cardNumber, printing.cardNumber))
+    .where(
+      and(
+        inArray(printing.cardNumber, inList(cardNumbers)),
+        isNull(printing.hiddenAt),
+        gte(marketSale.soldOn, sql`date(${pricedOn}, ${`-${days} days`})`),
+        lte(marketSale.soldOn, pricedOn),
+      ),
+    );
 };

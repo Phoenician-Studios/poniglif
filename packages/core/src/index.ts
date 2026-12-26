@@ -7,6 +7,7 @@ export * from "./deck-summary";
 export * from "./deck-rules";
 export { type Holding, holdingOf } from "./holding";
 export { formatSignedUsd, formatUsd, parseUsd } from "./money";
+export * from "./missing-cards";
 export * from "./price";
 export * from "./profit";
 export * from "./purchase-limits";

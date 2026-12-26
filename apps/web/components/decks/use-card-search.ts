@@ -10,11 +10,14 @@ type CardSearch = {
   types: readonly string[];
   /** Without it, every color. */
   colors?: string[];
+  /** Only the cards that the collector owns. */
+  isOwned?: boolean;
 };
 
-const addressOf = ({ query, types, colors }: CardSearch) => {
+const addressOf = ({ query, types, colors, isOwned }: CardSearch) => {
   const params = new URLSearchParams({ q: query, type: types.join(",") });
   if (colors) params.set("color", colors.join(","));
+  if (isOwned) params.set("owned", "true");
   return `/api/v1/cards?${params}`;
 };
 

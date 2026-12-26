@@ -30,12 +30,14 @@ type CardLineProps = {
   card: CatalogCard;
   /** Such as why it doesn't fit. */
   flag?: string;
+  /** Such as how many copies are owned. */
+  about?: string;
   /** Buttons at the end of the line. */
   children: ReactNode;
 };
 
 /** One card in a list, with its picture and what it costs to play. */
-export const CardLine = ({ card, flag, children }: CardLineProps) => (
+export const CardLine = ({ card, flag, about, children }: CardLineProps) => (
   <div className="flex items-center gap-2.5 max-[345px]:flex-wrap min-[69rem]:gap-3.5">
     <MiniPicture imageUrl={card.imageUrl} />
     <div className="min-w-0 flex-1 max-[345px]:basis-3/5">
@@ -49,6 +51,7 @@ export const CardLine = ({ card, flag, children }: CardLineProps) => (
           <span className="whitespace-nowrap">play cost {card.cost}</span>
         )}
       </p>
+      {about && <p className="text-[15px] text-ink-muted">{about}</p>}
       {flag && (
         <p className="mt-1.25 inline-flex min-h-6.5 items-center rounded-full bg-problem px-2.5 text-sm font-extrabold whitespace-nowrap">
           {flag}
