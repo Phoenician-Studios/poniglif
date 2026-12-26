@@ -1,8 +1,9 @@
 "use client";
 
 import type { CardStock } from "@poniglif/core";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { NumberedStock } from "../../server/card-stock";
+import { useOnReturn } from "./use-on-return";
 
 const MOST_PER_REQUEST = 100; // What the API takes at once.
 
@@ -72,24 +73,12 @@ export const useCardStock = (fromPage: NumberedStock[]) => {
     [lookUp],
   );
 
-  // Someone may have added or sold a copy in another tab, or gone back to a
-  // page that the browser kept.
-  useEffect(() => {
-    const lookAgain = () => {
-      if (document.visibilityState === "visible" && asked.current.size > 0) {
-        void lookUp([...asked.current]);
-      }
-    };
-    const afterReturn = ({ persisted }: PageTransitionEvent) => {
-      if (persisted) lookAgain();
-    };
-    document.addEventListener("visibilitychange", lookAgain);
-    window.addEventListener("pageshow", afterReturn);
-    return () => {
-      document.removeEventListener("visibilitychange", lookAgain);
-      window.removeEventListener("pageshow", afterReturn);
-    };
-  }, [lookUp]);
+  // Someone may have added or sold a copy in another tab.
+  useOnReturn(
+    useCallback(() => {
+      if (asked.current.size > 0) void lookUp([...asked.current]);
+    }, [lookUp]),
+  );
 
   return {
     stockOf: (number: string) => known.get(number),

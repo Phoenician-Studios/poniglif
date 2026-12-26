@@ -166,6 +166,25 @@ test("adding and selling a copy updates the numbers", async ({ page }) => {
   await expect(status(page)).toContainText("You own 2 of these 9 cards");
 });
 
+test("the list of owned cards is up to date after a return to the tab", async ({
+  page,
+}) => {
+  await signUp(page);
+  await buy(page, "pip-regular");
+  await openDeck(page);
+  await show(page, /^Add cards$/);
+  await addCards(page).getByLabel("Only cards I own").check();
+  const found = addCards(page).getByRole("listitem");
+  await expect(found).toHaveCount(1);
+
+  await buy(page, "wren-regular");
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(found).toHaveCount(2);
+  await expect(found.nth(1)).toContainText("Wren of the Tall Mast");
+});
+
 test("a collection that can't be checked says so and can be tried again", async ({
   page,
 }) => {

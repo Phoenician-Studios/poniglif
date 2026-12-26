@@ -1,7 +1,8 @@
 "use client";
 
 import type { CatalogCard, DeckCardSearchResult } from "@poniglif/db";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useOnReturn } from "./use-on-return";
 
 const TYPING_PAUSE_MS = 250;
 
@@ -39,7 +40,7 @@ export const useCardSearch = (search: CardSearch) => {
   const [failedAddress, setFailedAddress] = useState<string>();
   const [tries, setTries] = useState(0);
   const lastQuery = useRef(search.query);
-  const { query } = search;
+  const { query, isOwned } = search;
 
   useEffect(() => {
     const request = new AbortController();
@@ -62,6 +63,31 @@ export const useCardSearch = (search: CardSearch) => {
       request.abort();
     };
   }, [address, query, tries]);
+
+  // Owned cards may have been added or sold in another tab. If this fails, the
+  // cards that were there stay.
+  const refresh = useCallback(async () => {
+    if (!isOwned || !found) return;
+    try {
+      const pages = await Promise.all(
+        Array.from({ length: found.pages }, (_, index) =>
+          load(`${found.address}&page=${index + 1}`),
+        ),
+      );
+      setFound((now) =>
+        now === found
+          ? {
+              ...now,
+              cards: pages.flatMap(({ cards }) => cards),
+              total: pages[0]!.total,
+            }
+          : now,
+      );
+    } catch {
+      // The next return tries again.
+    }
+  }, [isOwned, found]);
+  useOnReturn(refresh);
 
   const hasFailed = failedAddress === address;
   const cards: CatalogCard[] = found?.cards ?? [];
