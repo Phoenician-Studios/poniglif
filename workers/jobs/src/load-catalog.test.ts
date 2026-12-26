@@ -88,6 +88,7 @@ describe("loading the catalog", () => {
           hidden: 0,
           skipped: 0,
           failedSets: {},
+          progressAt: expect.any(Number),
         },
       },
     ]);
@@ -144,6 +145,27 @@ describe("loading the catalog", () => {
 
     expect(queue).toHaveLength(1);
     expect(await listRuns()).toHaveLength(1);
+  });
+
+  it("doesn't start next to a long run that still makes progress", async () => {
+    // The database itself writes the start, so these count from the real time.
+    const start = Date.now();
+    const day = (number: number) => start + number * 24 * 60 * 60 * 1000;
+    vi.useFakeTimers({ toFake: ["Date"], now: day(0) });
+    queue.push({ job: "load-catalog" });
+    await doNext();
+    vi.setSystemTime(day(4));
+    await doNext();
+
+    const startAgain = () =>
+      JOBS["load-catalog"]!.run({ job: "load-catalog" }, toolsWith());
+    vi.setSystemTime(day(8));
+    await startAgain();
+    expect(await listRuns()).toHaveLength(1);
+
+    vi.setSystemTime(day(10));
+    await startAgain();
+    expect(await listRuns()).toHaveLength(2);
   });
 
   it("goes on with the other sets after giving up on one", async () => {

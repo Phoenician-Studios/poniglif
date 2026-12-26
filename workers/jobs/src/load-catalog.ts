@@ -6,6 +6,7 @@ import {
   finishSet,
   isJobRunning,
   listSetsToLoad,
+  recordJobProgress,
   savePrintings,
   saveSets,
   showPictures,
@@ -26,8 +27,11 @@ const RUN_NAME = "load-catalog";
 /** A set we've never loaded counts as this many cards. Most have fewer. */
 const CARDS_IN_NEW_SET = 160;
 
-/** A run can wait for a provider's limit, but one this old has died. */
-const LONGEST_RUN_MS = 3 * 24 * 60 * 60 * 1000;
+/**
+ * A run can wait for a provider's limit. All tries of one message take at most 4
+ * days, so a run without progress for longer has died.
+ */
+const LONGEST_PAUSE_MS = 5 * 24 * 60 * 60 * 1000;
 
 /** The first sets that fit in a day, and always at least one. */
 export const setsForToday = <Item extends Pick<SetToLoad, "printings">>(
@@ -91,7 +95,7 @@ export const loadCatalog: Job = {
     const { db, send } = tools;
     const source = getCatalogSource(tools);
     await showPictures(db, source.provider, mayShowPictures(tools));
-    if (await isJobRunning(db, RUN_NAME, LONGEST_RUN_MS)) return;
+    if (await isJobRunning(db, RUN_NAME, LONGEST_PAUSE_MS)) return;
 
     await saveSets(db, source.provider, await source.listSets());
     const sets = setsForToday(
@@ -195,6 +199,7 @@ export const loadCatalogSets: Job = {
       printings: message.done.printings + printings.length,
       skipped: message.done.skipped + skipped,
     };
+    await recordJobProgress(db, message.runId, done);
     if (nextPage !== null) {
       await send([{ ...message, page: nextPage, setStartedAt, done }]);
       return;

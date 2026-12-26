@@ -17,11 +17,27 @@ export const startJobRun = async (
   return run!.id;
 };
 
-/** Whether a run is under way. An older one that never ended has died. */
+/** Shows that a long run is still going, and what it did so far. */
+export const recordJobProgress = async (
+  db: Database,
+  id: string,
+  details: JobDetails,
+): Promise<void> => {
+  const progress = JSON.stringify({ ...details, progressAt: Date.now() });
+  await db
+    .update(jobRun)
+    .set({ details: sql`json_patch(${jobRun.details}, ${progress})` })
+    .where(and(eq(jobRun.id, id), eq(jobRun.status, "running")));
+};
+
+/**
+ * Whether a run is under way. One that never ended has died if it started, and
+ * last recorded progress, longer ago than the longest pause.
+ */
 export const isJobRunning = async (
   db: Database,
   job: string,
-  longestRunMs: number,
+  longestPauseMs: number,
 ): Promise<boolean> => {
   const [run] = await db
     .select({ id: jobRun.id })
@@ -30,7 +46,10 @@ export const isJobRunning = async (
       and(
         eq(jobRun.job, job),
         eq(jobRun.status, "running"),
-        gt(jobRun.startedAt, new Date(Date.now() - longestRunMs)),
+        gt(
+          sql`max(${jobRun.startedAt}, coalesce(${jobRun.details} ->> 'progressAt', 0))`,
+          Date.now() - longestPauseMs,
+        ),
       ),
     )
     .limit(1);
