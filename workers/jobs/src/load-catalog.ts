@@ -56,15 +56,27 @@ const setMessage = z.object({
     printings: z.number(),
     hidden: z.number(),
     skipped: z.number(),
+    /** The sets that kept failing, and with what kind of error. */
+    failedSets: z.record(z.string(), z.string()),
   }),
 });
 type SetMessage = z.output<typeof setMessage>;
+
+/** The run went on to the end, but without one or more of its sets. */
+class FailedSetsError extends Error {
+  override name = "FailedSetsError";
+}
 
 /** Goes on to the next set, or ends the run after the last one. */
 const goOn = async (message: SetMessage, { db, send }: JobTools) => {
   const [, ...sets] = message.sets;
   if (sets.length === 0) {
-    await finishJobRun(db, message.runId, { details: message.done });
+    const { done, runId } = message;
+    const hasFailed = Object.keys(done.failedSets).length > 0;
+    await finishJobRun(db, runId, {
+      details: done,
+      error: hasFailed ? new FailedSetsError() : undefined,
+    });
     return;
   }
   await send([{ ...message, sets, page: null, setStartedAt: null }]);
@@ -88,7 +100,13 @@ export const loadCatalog: Job = {
     );
 
     const runId = await startJobRun(db, RUN_NAME, { source: source.provider });
-    const done = { sets: 0, printings: 0, hidden: 0, skipped: 0 };
+    const done = {
+      sets: 0,
+      printings: 0,
+      hidden: 0,
+      skipped: 0,
+      failedSets: {},
+    };
     if (sets.length === 0) {
       await finishJobRun(db, runId, { details: done });
       return;
@@ -188,13 +206,14 @@ export const loadCatalogSets: Job = {
     await goOn({ ...message, done }, tools);
   },
 
-  // The run counts as failed, but the other sets still get their turn.
+  // The other sets still get their turn. The run only ends after them, so that
+  // the next night's run doesn't start next to it.
   giveUp: async (body, error, tools) => {
     const message = setMessage.parse(body);
-    await finishJobRun(tools.db, message.runId, {
-      error,
-      details: { ...message.done, failedSet: message.sets[0]!.code },
-    });
-    await goOn(message, tools);
+    const failedSets = {
+      ...message.done.failedSets,
+      [message.sets[0]!.code]: error instanceof Error ? error.name : "Error",
+    };
+    await goOn({ ...message, done: { ...message.done, failedSets } }, tools);
   },
 };

@@ -87,6 +87,7 @@ describe("loading the catalog", () => {
           printings: 5,
           hidden: 0,
           skipped: 0,
+          failedSets: {},
         },
       },
     ]);
@@ -163,14 +164,15 @@ describe("loading the catalog", () => {
 
     const message = queue.shift()!;
     await JOBS[message.job]!.giveUp!(message, new RangeError(), toolsWith());
+    expect(await listRuns()).toMatchObject([{ status: "running" }]);
     await doAll();
 
     expect(await find("ts10")).toHaveLength(5);
     expect(await listRuns()).toMatchObject([
       {
         status: "failed",
-        errorType: "RangeError",
-        details: { failedSet: "TS00" },
+        errorType: "FailedSetsError",
+        details: { sets: 1, failedSets: { TS00: "RangeError" } },
       },
     ]);
     const [next] = await listSetsToLoad(db, "sample");
