@@ -1,0 +1,79 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "poniglif-jobs",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  // Nobody can open this worker. It has no address and only answers Cloudflare's
+  // schedule and its own queue.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+    },
+  },
+  "upload_source_maps": true,
+  // When each job starts is in src/jobs.ts. A test checks that both agree.
+  "triggers": { "crons": [] },
+  // The web app's config applies the migrations.
+  "d1_databases": [{ "binding": "DB", "database_name": "one-piece-local" }],
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "one-piece-local-jobs" }],
+    "consumers": [
+      {
+        "queue": "one-piece-local-jobs",
+        "max_batch_size": 10,
+        "max_batch_timeout": 1,
+        "max_retries": 8,
+        // One at a time, so jobs don't race each other to a provider's limit.
+        "max_concurrency": 1,
+        "dead_letter_queue": "one-piece-local-jobs-dlq",
+      },
+    ],
+  },
+  // The infrastructure repository creates these databases and queues. Wrangler
+  // finds them by name.
+  "env": {
+    "staging": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "one-piece-staging" },
+      ],
+      "queues": {
+        "producers": [{ "binding": "JOBS", "queue": "one-piece-staging-jobs" }],
+        "consumers": [
+          {
+            "queue": "one-piece-staging-jobs",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 8,
+            "max_concurrency": 1,
+            "dead_letter_queue": "one-piece-staging-jobs-dlq",
+          },
+        ],
+      },
+    },
+    "production": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "one-piece-production" },
+      ],
+      "queues": {
+        "producers": [
+          { "binding": "JOBS", "queue": "one-piece-production-jobs" },
+        ],
+        "consumers": [
+          {
+            "queue": "one-piece-production-jobs",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 8,
+            "max_concurrency": 1,
+            "dead_letter_queue": "one-piece-production-jobs-dlq",
+          },
+        ],
+      },
+    },
+  },
+}

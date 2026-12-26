@@ -315,3 +315,43 @@ export const marketSale = sqliteTable(
     index("market_sale_printing_sold_on").on(table.printingId, table.soldOn),
   ],
 );
+
+/** Each time a background job ran. The latest row of each job is kept. */
+export const jobRun = sqliteTable(
+  "job_run",
+  {
+    id: id(),
+    job: text("job").notNull(),
+    status: text("status", { enum: ["running", "succeeded", "failed"] })
+      .notNull()
+      .default("running"),
+    startedAt: recordedAt("started_at"),
+    /** Empty while it runs. */
+    finishedAt: integer("finished_at", { mode: "timestamp_ms" }),
+    /** Only the type, because an error's message can hold private details. */
+    errorType: text("error_type"),
+    /** What it did, such as how many cards it saved. */
+    details: text("details", { mode: "json" })
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+  },
+  (table) => [
+    index("job_run_job_status").on(table.job, table.status, table.startedAt),
+  ],
+);
+
+/** Requests sent to each data provider, so we stay within what we pay for. */
+export const providerUsage = sqliteTable(
+  "provider_usage",
+  {
+    provider: text("provider").notNull(),
+    /** A UTC month, such as "2026-12". */
+    month: text("month").notNull(),
+    requests: integer("requests").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.provider, table.month] }),
+    check("provider_usage_requests", wholeNumber(table.requests, 0)),
+  ],
+);
