@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Database } from "./index";
 import { providerUsage } from "./schema";
 
@@ -30,4 +30,18 @@ export const reserveRequest = async (
     })
     .returning({ requests: providerUsage.requests });
   return reserved.length > 0;
+};
+
+/** How many requests were reserved in a month so far. */
+export const countRequests = async (
+  db: Database,
+  { provider, month }: Omit<RequestToReserve, "limit">,
+): Promise<number> => {
+  const [usage] = await db
+    .select({ requests: providerUsage.requests })
+    .from(providerUsage)
+    .where(
+      and(eq(providerUsage.provider, provider), eq(providerUsage.month, month)),
+    );
+  return usage?.requests ?? 0;
 };

@@ -1,3 +1,4 @@
+import type { SetAsideReason } from "@poniglif/core";
 import { type SQL, sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
@@ -312,7 +313,10 @@ export const marketSale = sqliteTable(
     printingId: text("printing_id")
       .notNull()
       .references(() => printing.id),
+    /** For one copy, without shipping. */
     priceCents: integer("price_cents").notNull(),
+    /** What the buyer paid for shipping. Empty when unknown. */
+    shippingCents: integer("shipping_cents"),
     soldOn: text("sold_on").notNull(),
     title: text("title").notNull(),
     provider: text("provider").notNull(),
@@ -448,5 +452,83 @@ export const providerUsage = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.provider, table.month] }),
     check("provider_usage_requests", wholeNumber(table.requests, 0)),
+  ],
+);
+
+/**
+ * Sales that could be of one of our printings, but we can't tell which. They
+ * never count in a price. A person can look here for titles we should know.
+ */
+export const unmatchedSale = sqliteTable(
+  "unmatched_sale",
+  {
+    id: id(),
+    /** The card the sale was found for, which may not be the one sold. */
+    cardNumber: text("card_number")
+      .notNull()
+      .references(() => card.number),
+    reason: text("reason").$type<SetAsideReason>().notNull(),
+    priceCents: integer("price_cents").notNull(),
+    shippingCents: integer("shipping_cents"),
+    soldOn: text("sold_on").notNull(),
+    title: text("title").notNull(),
+    provider: text("provider").notNull(),
+    providerId: text("provider_id").notNull(),
+  },
+  (table) => [
+    unique("unmatched_sale_provider_id").on(table.provider, table.providerId),
+    index("unmatched_sale_card_number").on(table.cardNumber),
+    index("unmatched_sale_sold_on").on(table.soldOn),
+  ],
+);
+
+/**
+ * Roughly what each printing sells for, from another source than its sales. It
+ * only helps to match sales, and is never shown as a price.
+ */
+export const referencePrice = sqliteTable(
+  "reference_price",
+  {
+    printingId: text("printing_id")
+      .primaryKey()
+      .references(() => printing.id),
+    /** Empty when the provider has no price for it. */
+    priceCents: integer("price_cents"),
+    checkedOn: text("checked_on").notNull(),
+  },
+  (table) => [
+    check(
+      "reference_price_price_cents",
+      sql`${table.priceCents} is null or (${wholeNumber(table.priceCents, 0)})`,
+    ),
+    check("reference_price_checked_on", plainDate(table.checkedOn)),
+  ],
+);
+
+/**
+ * The last day a card's sales were gathered without a problem. Its prices are
+ * worked out for this day, so they stay the same while a provider is down.
+ */
+export const salesCheck = sqliteTable(
+  "sales_check",
+  {
+    cardNumber: text("card_number")
+      .primaryKey()
+      .references(() => card.number),
+    checkedOn: text("checked_on").notNull(),
+    /**
+     * The days whose sales we haven't all read yet, because there were too many
+     * for one check. Both are empty when nothing is missing.
+     */
+    missingFrom: text("missing_from"),
+    missingTo: text("missing_to"),
+  },
+  (table) => [
+    check("sales_check_checked_on", plainDate(table.checkedOn)),
+    check(
+      "sales_check_missing",
+      sql`(${table.missingFrom} is null and ${table.missingTo} is null) or (${table.missingFrom} <= ${table.missingTo})`,
+    ),
+    index("sales_check_checked_on").on(table.checkedOn),
   ],
 );

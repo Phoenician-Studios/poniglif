@@ -7,6 +7,7 @@ import {
 import {
   type CatalogPrinting,
   type Database,
+  findPricedOn,
   findPrinting,
   listMarketSales,
   listPrintingsOfCard,
@@ -16,7 +17,7 @@ type ListedSale = { id: string; priceCents: number; soldOn: string };
 
 export type PrintingDetails = {
   printing: CatalogPrinting;
-  /** The day the prices are worked out for, in UTC. */
+  /** The day the prices are worked out for: the last one with new sales. */
   updatedOn: string;
   otherPrintings: (CatalogPrinting & {
     price: PriceSummary["price"];
@@ -32,23 +33,23 @@ export const getPrintingDetails = async (
   const printing = await findPrinting(db, printingId);
   if (!printing) return undefined;
 
-  const today = toPlainDate(now);
   const { cardNumber } = printing;
+  const pricedOn = await findPricedOn(db, cardNumber, toPlainDate(now));
   const [printings, sales] = await Promise.all([
     listPrintingsOfCard(db, cardNumber),
-    listMarketSales(db, { cardNumber, today, ...SALES_NEEDED }),
+    listMarketSales(db, { cardNumber, today: pricedOn, ...SALES_NEEDED }),
   ]);
   const summaryOf = (id: string) =>
     summarizePrice(
       sales
         .filter((sale) => sale.printingId === id)
         .map(({ id, priceCents, soldOn }) => ({ id, priceCents, soldOn })),
-      today,
+      pricedOn,
     );
 
   return {
     printing,
-    updatedOn: today,
+    updatedOn: pricedOn,
     ...summaryOf(printingId),
     otherPrintings: printings
       .filter(({ id }) => id !== printingId)

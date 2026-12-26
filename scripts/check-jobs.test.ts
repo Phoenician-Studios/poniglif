@@ -8,7 +8,12 @@ afterEach(() => {
   for (const server of servers.splice(0)) server.close();
 });
 
-type Run = { status: string; started_at: number; error_type?: string | null };
+type Run = {
+  job?: string;
+  status: string;
+  started_at: number;
+  error_type?: string | null;
+};
 type Issue = { number: number; title: string };
 type Call = { method: string; path: string; body: Record<string, unknown> };
 
@@ -16,7 +21,11 @@ const hoursAgo = (hours: number) => Date.now() - hours * 3_600_000;
 const TITLE = "The backup job needs attention (one-piece-staging)";
 
 /** Plays both Cloudflare and GitHub, and runs the check against them. */
-const check = async (runs: Run[], openIssues: Issue[] = []) => {
+const check = async (
+  runs: Run[],
+  openIssues: Issue[] = [],
+  deployJobs = "",
+) => {
   const changes: Call[] = [];
   const server = createServer(async (request, response) => {
     let text = "";
@@ -28,7 +37,10 @@ const check = async (runs: Run[], openIssues: Issue[] = []) => {
     if (path.includes("/query")) {
       const statuses: string[] = body.params.slice(1);
       const matching = runs
-        .filter((run) => statuses.includes(run.status))
+        .filter(
+          ({ job = "backup", status }) =>
+            job === body.params[0] && statuses.includes(status),
+        )
         .sort((a, b) => b.started_at - a.started_at);
       return answer({ result: [{ results: matching.slice(0, 1) }] });
     }
@@ -58,6 +70,7 @@ const check = async (runs: Run[], openIssues: Issue[] = []) => {
           GITHUB_REPOSITORY: "o/r",
           GITHUB_API_URL: address,
           ISSUE_ASSIGNEE: "someone",
+          DEPLOY_JOBS: deployJobs,
         },
       },
       (error) => resolve(!error),
@@ -128,4 +141,20 @@ test("closes the issue once the job works again", async () => {
     path: "/repos/o/r/issues/7",
     body: { state: "closed" },
   });
+});
+
+test("watches the daily sales only once the jobs worker is deployed", async () => {
+  const backup = { status: "succeeded", started_at: hoursAgo(1) };
+  const sales = { ...backup, job: "daily-sales", started_at: hoursAgo(31) };
+
+  expect(await check([backup, sales])).toEqual([]);
+  expect(await check([backup, sales], [], "true")).toMatchObject([
+    {
+      path: "/repos/o/r/issues",
+      body: {
+        title: "The daily-sales job needs attention (one-piece-staging)",
+        body: expect.stringContaining("more than 30 hours ago"),
+      },
+    },
+  ]);
 });

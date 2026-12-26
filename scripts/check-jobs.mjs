@@ -11,11 +11,16 @@ const {
   GITHUB_REPOSITORY: repository,
   GITHUB_API_URL: github = "https://api.github.com",
   ISSUE_ASSIGNEE: assignee,
+  DEPLOY_JOBS: deployJobs,
 } = process.env;
 
 /** Every job to watch, and the most hours that may pass between good runs. */
 const JOBS = [
   { job: "backup", maxHours: 24, help: "docs/restore-the-database.md" },
+  // These are in the jobs worker, which isn't deployed until this is on.
+  ...(deployJobs === "true"
+    ? [{ job: "daily-sales", maxHours: 30, help: "README.md" }]
+    : []),
 ];
 
 if (!database || !cloudflareToken || !account || !githubToken || !repository) {
