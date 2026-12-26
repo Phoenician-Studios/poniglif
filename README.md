@@ -142,6 +142,18 @@ To change the tables:
 2. Run `npm run db:generate -- --name what_changed`. It writes a new SQL migration in `packages/db/migrations`. Never edit a migration that's already merged.
 3. Update `packages/db/sample-data.sql` if needed, then run `npm run db:reset`.
 
+### The official deck rules
+
+`packages/db/deck-rules.json` holds what Bandai's official site says about decks: banned cards, limited cards, banned pairs, the block numbers each format allows, and cards with deck rules of their own. `checkDeck` in `packages/core` compares a deck with them. Every deploy loads the file into the database, and so does `npm run db:reset`.
+
+To update it when Bandai changes something:
+
+1. Read the [restriction list](https://en.onepiece-cardgame.com/rules/restriction/), the [block number updates](https://en.onepiece-cardgame.com/news/blockicon-card.html) and new cards that say "Under the rules of this game" in the [card list](https://en.onepiece-cardgame.com/cardlist/). Only use the official English site.
+2. Add an entry with the day it starts and a link to the notice. It has no effect before that day. When a rule ends, set `endsOn` to its last day instead of removing it.
+3. Set `checkedOn` to today, even if nothing changed. Decks show this date.
+
+Loading the file names every card number that isn't in the catalog. On a deploy that's a warning on the run, and it doesn't stop the deploy.
+
 ## The test site
 
 Merging to `main` updates the database and deploys the private test site. `.github/workflows/deploy.yml` does it, then checks that someone outside the team can't open the site. Changes to docs or tests alone don't deploy. To deploy without a merge, run the "Deploy the test site" workflow on `main`.

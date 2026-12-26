@@ -9,6 +9,9 @@ const webApp = fileURLToPath(new URL("../../../apps/web/", import.meta.url));
 const sampleData = fileURLToPath(
   new URL("../sample-data.sql", import.meta.url),
 );
+const loadDeckRules = fileURLToPath(
+  new URL("load-deck-rules.mjs", import.meta.url),
+);
 const stateDir = process.argv[2] ?? join(webApp, ".wrangler", "state");
 
 const d1 = (...args) =>
@@ -21,3 +24,8 @@ const d1 = (...args) =>
 rmSync(join(stateDir, "v3", "d1"), { recursive: true, force: true });
 d1("migrations", "apply", "DB", "--force");
 d1("execute", "DB", "--file", sampleData);
+execFileSync(
+  process.execPath,
+  [loadDeckRules, "--local", "--persist-to", stateDir],
+  { stdio: "inherit" },
+);
