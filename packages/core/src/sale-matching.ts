@@ -156,13 +156,16 @@ const withImplied = (features: Set<Feature>): Set<Feature> =>
     [...features].flatMap((feature) => [feature, ...(IMPLIED[feature] ?? [])]),
   );
 
-const CARD_NUMBER =
-  /\b([A-Z]{2,4}\d{2})\s*[-–]?\s*(\d{3})\b|\bP\s*-\s*(\d{3})\b/g;
+const CARD_NUMBER = /\b([A-Z]{2,4}\d{2}) ?[-–]? ?(\d{3})\b|\bP ?- ?(\d{3})\b/g;
+
+/** Capital letters with single spaces, which CARD_NUMBER expects. */
+const toCapitals = (title: string): string =>
+  title.toUpperCase().replace(/\s+/g, " ");
 
 /** Every different card number in a title, such as "OP05-119". */
 export const cardNumbersIn = (title: string): string[] => [
   ...new Set(
-    [...title.toUpperCase().matchAll(CARD_NUMBER)].map(
+    [...toCapitals(title).matchAll(CARD_NUMBER)].map(
       ([, set, number, promo]) => (set ? `${set}-${number}` : `P-${promo}`),
     ),
   ),
@@ -177,8 +180,7 @@ const setCodesIn = (title: string, printings: MatchablePrinting[]) => {
     ...printings.flatMap(({ setCode }) => /^[A-Z]+(?=\d)/.exec(setCode) ?? []),
   ]);
   return [
-    ...title
-      .toUpperCase()
+    ...toCapitals(title)
       .replace(CARD_NUMBER, " ")
       .matchAll(/\b([A-Z]{2,4})[- ]?(\d{2})\b/g),
   ].flatMap(([, kind, number]) =>

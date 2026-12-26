@@ -70,6 +70,7 @@ describe("a sale's card number", () => {
     ["Tobin (TS01-002) (TS01-002)", ["TS01-002"]],
     ["TS01-002 + TS02-001", ["TS01-002", "TS02-001"]],
     ["Mira P-001 promo", ["P-001"]],
+    ["Tobin Reed TS01  -  002", ["TS01-002"]],
     ["Tobin Reed 2024 7000 power", []],
   ])("is found in %s", (title, numbers) => {
     expect(cardNumbersIn(title)).toEqual(numbers);
