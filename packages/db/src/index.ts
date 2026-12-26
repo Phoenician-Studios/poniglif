@@ -3,6 +3,7 @@ import * as schema from "./schema";
 
 export * from "./card-details";
 export * from "./catalog";
+export * from "./catalog-load";
 export * from "./collection";
 export {
   type CatalogCard,

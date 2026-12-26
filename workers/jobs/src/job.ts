@@ -5,6 +5,15 @@ import type { Database, createDb } from "@poniglif/db";
 export type JobsEnv = {
   DB: Parameters<typeof createDb>[0];
   JOBS: Pick<Queue<JobMessage>, "sendBatch">;
+  /** "made-up" or "tcgpriceapi". */
+  CATALOG_SOURCE?: string;
+  /** How many of the provider's cards the catalog load may use a day. */
+  CATALOG_CARDS_PER_DAY?: string;
+  /** "true" once the provider allows us to show its pictures. */
+  SHOW_PROVIDER_PICTURES?: string;
+  TCGPRICEAPI_KEY?: string;
+  /** "free" or "starter". */
+  TCGPRICEAPI_PLAN?: string;
 };
 
 /** A piece of work in the queue. Keep it small, and send ids, not rows. */

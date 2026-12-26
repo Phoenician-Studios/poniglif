@@ -61,8 +61,15 @@
     {
       "idx": 8,
       "version": "6",
-      "when": 1798266885707,
-      "tag": "0008_decks",
+      "when": 1798266763838,
+      "tag": "0008_catalog_load",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798267337637,
+      "tag": "0009_decks",
       "breakpoints": true
     }
   ]

@@ -1,8 +1,10 @@
 export * from "./catalog-source";
+export { madeUpCatalog } from "./made-up-catalog";
 export * from "./compsapi";
 export * from "./plans";
 export * from "./provider-request";
 export * from "./reference-price-source";
 export * from "./sales-source";
+export { createTcgPriceApiCatalog } from "./tcgpriceapi-catalog";
 export * from "./sample-sales";
 export * from "./tcgpriceapi-prices";

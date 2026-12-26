@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import type { Database } from "./index";
 import { jobRun } from "./schema";
 
@@ -15,6 +15,45 @@ export const startJobRun = async (
     .values({ job, details })
     .returning({ id: jobRun.id });
   return run!.id;
+};
+
+/** Shows that a long run is still going, and what it did so far. */
+export const recordJobProgress = async (
+  db: Database,
+  id: string,
+  details: JobDetails,
+): Promise<void> => {
+  const progress = JSON.stringify({ ...details, progressAt: Date.now() });
+  await db
+    .update(jobRun)
+    .set({ details: sql`json_patch(${jobRun.details}, ${progress})` })
+    .where(and(eq(jobRun.id, id), eq(jobRun.status, "running")));
+};
+
+/**
+ * Whether a run is under way. One that never ended has died if it started, and
+ * last recorded progress, longer ago than the longest pause.
+ */
+export const isJobRunning = async (
+  db: Database,
+  job: string,
+  longestPauseMs: number,
+): Promise<boolean> => {
+  const [run] = await db
+    .select({ id: jobRun.id })
+    .from(jobRun)
+    .where(
+      and(
+        eq(jobRun.job, job),
+        eq(jobRun.status, "running"),
+        gt(
+          sql`max(${jobRun.startedAt}, coalesce(${jobRun.details} ->> 'progressAt', 0))`,
+          Date.now() - longestPauseMs,
+        ),
+      ),
+    )
+    .limit(1);
+  return run !== undefined;
 };
 
 type JobResult = {

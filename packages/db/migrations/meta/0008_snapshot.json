@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "33650505-809a-45a1-84e8-23e791c24af6",
+  "id": "ff069efd-3ccf-4cb7-8849-66d170f33289",
   "prevId": "afd12c86-9c60-4102-91eb-4a27742e80ae",
   "tables": {
     "account": {
@@ -411,9 +411,39 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "loaded_at": {
+          "name": "loaded_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "card_set_provider_id": {
+          "name": "card_set_provider_id",
+          "columns": [
+            "provider",
+            "provider_id"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -424,122 +454,25 @@
         }
       }
     },
-    "deck": {
-      "name": "deck",
+    "catalog_usage": {
+      "name": "catalog_usage",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
+        "provider": {
+          "name": "provider",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "name": {
-          "name": "name",
+        "day": {
+          "name": "day",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "leader_number": {
-          "name": "leader_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "format": {
-          "name": "format",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'standard'"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
-        }
-      },
-      "indexes": {
-        "deck_user": {
-          "name": "deck_user",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "deck_user_id_user_id_fk": {
-          "name": "deck_user_id_user_id_fk",
-          "tableFrom": "deck",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "deck_leader_number_card_number_fk": {
-          "name": "deck_leader_number_card_number_fk",
-          "tableFrom": "deck",
-          "tableTo": "card",
-          "columnsFrom": [
-            "leader_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "deck_card": {
-      "name": "deck_card",
-      "columns": {
-        "deck_id": {
-          "name": "deck_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "card_number": {
-          "name": "card_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "quantity": {
-          "name": "quantity",
+        "cards": {
+          "name": "cards",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -547,48 +480,25 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "deck_card_deck_id_deck_id_fk": {
-          "name": "deck_card_deck_id_deck_id_fk",
-          "tableFrom": "deck_card",
-          "tableTo": "deck",
-          "columnsFrom": [
-            "deck_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "deck_card_card_number_card_number_fk": {
-          "name": "deck_card_card_number_card_number_fk",
-          "tableFrom": "deck_card",
-          "tableTo": "card",
-          "columnsFrom": [
-            "card_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
-        "deck_card_deck_id_card_number_pk": {
+        "catalog_usage_provider_day_pk": {
           "columns": [
-            "deck_id",
-            "card_number"
+            "provider",
+            "day"
           ],
-          "name": "deck_card_deck_id_card_number_pk"
+          "name": "catalog_usage_provider_day_pk"
         }
       },
       "uniqueConstraints": {},
       "checkConstraints": {
-        "deck_card_quantity": {
-          "name": "deck_card_quantity",
-          "value": "typeof(\"deck_card\".\"quantity\") = 'integer' and \"deck_card\".\"quantity\" >= 1"
+        "catalog_usage_day": {
+          "name": "catalog_usage_day",
+          "value": "\"catalog_usage\".\"day\" is date(\"catalog_usage\".\"day\")"
+        },
+        "catalog_usage_cards": {
+          "name": "catalog_usage_cards",
+          "value": "typeof(\"catalog_usage\".\"cards\") = 'integer' and \"catalog_usage\".\"cards\" >= 0"
         }
       }
     },
@@ -1213,6 +1123,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "image_link": {
+          "name": "image_link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "provider": {
           "name": "provider",
           "type": "text",
@@ -1225,6 +1142,20 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "seen_at": {
+          "name": "seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hidden_at": {
+          "name": "hidden_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         }
       },

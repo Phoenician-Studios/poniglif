@@ -15,8 +15,9 @@ const picture = sql<string | null>`(
   select version.image_ref
   from printing version
   where version.card_number = ${sql.raw('"card"."number"')}
-  order by version.image_ref is null, version.language <> 'en',
-    version.variant <> 'Regular', version.variant, version.id
+  order by version.image_ref is null, version.hidden_at is not null,
+    version.language <> 'en', version.variant <> 'Regular',
+    version.variant, version.id
   limit 1
 )`;
 
@@ -37,6 +38,9 @@ export const catalogCardColumns = {
   imageUrl: picture.as("image_url"),
 };
 
+/** The provider still has a version of it. Saved decks keep the others. */
+const isListed = sql`${card.number} in (select card_number from printing where hidden_at is null)`;
+
 type DeckCardSearch = {
   /** A card number, or any part of a name. Empty lists every card. */
   query?: string;
@@ -55,7 +59,8 @@ export type DeckCardSearchResult = {
 
 /**
  * Finds cards for a deck, one per card number, cheapest to play first. Cards
- * whose details aren't loaded yet can't be found here.
+ * whose details aren't loaded yet can't be found here, nor those that the
+ * provider stopped listing.
  */
 export const searchDeckCards = async (
   db: Database,
@@ -69,6 +74,7 @@ export const searchDeckCards = async (
   if (query.trim().length > LONGEST_SEARCH) return { cards: [], total: 0 };
 
   const matches = and(
+    isListed,
     inArray(card.type, inList([...types])),
     colors &&
       sql`exists (select 1 from json_each(${card.colors}) where value in ${inList(colors)})`,

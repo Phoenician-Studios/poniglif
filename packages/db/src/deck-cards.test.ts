@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   type CardDetails,
@@ -50,6 +50,22 @@ const unknown = (number: string, name = `Card ${number}`) => ({
   traits: [],
 });
 
+const version = (
+  cardNumber: string,
+  variant = "Regular",
+  changes: Partial<typeof printing.$inferInsert> = {},
+) => ({
+  id: `${cardNumber}-${variant}`,
+  cardNumber,
+  setCode: "TS01",
+  rarity: "C",
+  variant,
+  language: "en",
+  provider: "test",
+  providerId: `${cardNumber}-${variant}`,
+  ...changes,
+});
+
 const LOADED = [
   details("TS01-001", { type: "leader", cost: 0, counter: 0, power: 5000 }),
   details("TS01-002", { cost: 7, colors: ["Red", "Blue"], power: 0 }),
@@ -75,6 +91,9 @@ beforeEach(async () => {
       ...LOADED.map(({ number }) => unknown(number)),
       unknown("TS01-007", "Card without details"),
     ]);
+  for (const { number } of LOADED) {
+    await db.insert(printing).values(version(number));
+  }
   await saveCardDetails(db, LOADED);
 });
 
@@ -185,24 +204,15 @@ describe("finding cards for a deck", () => {
   });
 
   it("shows the regular printing's picture, or another's without it", async () => {
-    const version = (id: string, variant: string, imageRef: string | null) => ({
-      id,
-      cardNumber: id.slice(0, 8),
-      setCode: "TS01",
-      rarity: "C",
-      variant,
-      language: "en",
-      imageRef,
-      provider: "test",
-      providerId: id,
-    });
+    await db
+      .update(printing)
+      .set({ imageRef: "/regular.svg" })
+      .where(eq(printing.id, "TS01-002-Regular"));
     await db
       .insert(printing)
       .values([
-        version("TS01-002-a", "Alternate Art", "/alternate.svg"),
-        version("TS01-002-r", "Regular", "/regular.svg"),
-        version("TS01-003-a", "Alternate Art", "/other.svg"),
-        version("TS01-003-r", "Regular", null),
+        version("TS01-002", "Alternate Art", { imageRef: "/alternate.svg" }),
+        version("TS01-003", "Alternate Art", { imageRef: "/other.svg" }),
       ]);
 
     const { cards } = await searchDeckCards(db);
@@ -218,12 +228,31 @@ describe("finding cards for a deck", () => {
     });
   });
 
+  it("leaves out cards that the provider no longer lists", async () => {
+    await db.insert(printing).values(version("TS01-002", "Alternate Art"));
+    await db
+      .update(printing)
+      .set({ hiddenAt: new Date() })
+      .where(inArray(printing.id, ["TS01-002-Regular", "TS01-003-Regular"]));
+
+    const { cards, total } = await searchDeckCards(db);
+    expect(cards.map(({ number }) => number)).toEqual([
+      "TS01-005",
+      "TS01-004",
+      "TS01-002",
+    ]);
+    expect(total).toBe(3);
+  });
+
   it("comes in pages, with the total", async () => {
     const extra = Array.from({ length: DECK_CARDS_PER_PAGE }, (_, index) => ({
       ...unknown(`TS03-${index + 10}`),
       type: "event" as const,
     }));
-    for (const row of extra) await db.insert(card).values(row);
+    for (const row of extra) {
+      await db.insert(card).values(row);
+      await db.insert(printing).values(version(row.number));
+    }
 
     const first = await searchDeckCards(db);
     const second = await searchDeckCards(db, { page: 2 });

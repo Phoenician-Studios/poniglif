@@ -230,6 +230,30 @@ Cards and sales come from outside providers. `packages/providers` holds one inte
 
 `reserveRequest` in `packages/db` counts a request before it's sent, and says no once a provider's limit for the month is reached.
 
+### Loading the catalog
+
+The `load-catalog` job loads sets and their printings every night. It finds new sets by itself. A day's run takes the sets that were never loaded first, then the ones loaded longest ago, until it reaches `CATALOG_CARDS_PER_DAY`. So the first full load takes many days, and after that each set is checked again in turn.
+
+- Each printing is found again by the provider's own id, so loading a set twice adds nothing, and a correction keeps everyone's collection.
+- A big set can be more than a day's cards. The load then waits, and goes on with the next page after midnight UTC.
+- If the provider fails, everything loaded so far stays, and the job tries the same page again later.
+- A printing the provider no longer lists is hidden from search, but its page and collections keep it. If more than half of a set is gone, the load fails instead and hides nothing.
+- Products without a card number, such as booster boxes, are left out and counted in `job_run`.
+- The provider gives no card type, colors or other details for decks. A new card gets the type `unknown`, and the load never changes these details.
+
+The settings are in `workers/jobs/wrangler.jsonc`:
+
+| Setting                  | What it does                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `CATALOG_SOURCE`         | `made-up` needs no key and loads one sample set. `tcgpriceapi` loads the real cards                |
+| `CATALOG_CARDS_PER_DAY`  | How much of the provider's daily card limit the load may use. The price update needs the rest      |
+| `TCGPRICEAPI_PLAN`       | The plan we pay for, as for prices. Both jobs count towards its monthly limit                      |
+| `SHOW_PROVIDER_PICTURES` | `true` shows the provider's pictures. Keep it `false` until the provider has allowed it in writing |
+
+`tcgpriceapi` also needs the secret `TCGPRICEAPI_KEY`. The free plan is only for personal use, so the site needs a paid one.
+
+To try the load on your machine, run `npm run jobs` and open `http://localhost:8788/__scheduled?cron=15+3+*+*+*`. Then search for "TS10" on the site.
+
 ## The test site
 
 Merging to `main` updates the database and deploys the private test site. `.github/workflows/deploy.yml` does it, then checks that someone outside the team can't open the site. Changes to docs or tests alone don't deploy. To deploy without a merge, run the "Deploy the test site" workflow on `main`.

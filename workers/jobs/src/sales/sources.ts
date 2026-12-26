@@ -14,6 +14,7 @@ import {
   createTcgPriceApiPrices,
 } from "@poniglif/providers";
 import { z } from "zod";
+import { SettingsError } from "../settings-error";
 
 /** Where the daily sales come from, and how much we may ask for. */
 export type SalesSetup = {
@@ -38,11 +39,6 @@ const settingsSchema = z.discriminatedUnion("SALES_SOURCE", [
     TCGPRICEAPI_KEY: z.string().min(1),
   }),
 ]);
-
-/** A setting is missing or wrong. The message never holds its value. */
-export class SettingsError extends Error {
-  override name = "SettingsError";
-}
 
 const readSettings = (env: object) => {
   const settings = settingsSchema.safeParse({ SALES_SOURCE: "sample", ...env });
