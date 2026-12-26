@@ -219,6 +219,13 @@ export const loadCatalogSets: Job = {
       ...message.done.failedSets,
       [message.sets[0]!.code]: error instanceof Error ? error.name : "Error",
     };
-    await goOn({ ...message, done: { ...message.done, failedSets } }, tools);
+    const done = { ...message.done, failedSets };
+    try {
+      await goOn({ ...message, done }, tools);
+    } catch (error) {
+      // Nothing goes on with this run, so it mustn't hold up the next one.
+      await finishJobRun(tools.db, message.runId, { error, details: done });
+      throw error;
+    }
   },
 };

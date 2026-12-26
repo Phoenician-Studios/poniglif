@@ -201,6 +201,24 @@ describe("loading the catalog", () => {
     expect(next).toMatchObject({ code: "TS00", printings: 0 });
   });
 
+  it("ends the run when the queue can't take the other sets", async () => {
+    const [set] = await madeUpCatalog.listSets();
+    vi.spyOn(madeUpCatalog, "listSets").mockResolvedValue([
+      set!,
+      { id: "other", code: "TS00", name: "Other" },
+    ]);
+    queue.push({ job: "load-catalog" });
+    await doNext();
+    const tools = { ...toolsWith(), send: () => Promise.reject(new Error()) };
+    const message = queue[0]!;
+
+    await expect(
+      JOBS[message.job]!.giveUp!(message, new RangeError(), tools),
+    ).rejects.toThrow();
+
+    expect(await listRuns()).toMatchObject([{ status: "failed" }]);
+  });
+
   it("records a run that couldn't even start", async () => {
     const tools = toolsWith({ CATALOG_SOURCE: "tcgpriceapi" });
     const message = { job: "load-catalog" };
