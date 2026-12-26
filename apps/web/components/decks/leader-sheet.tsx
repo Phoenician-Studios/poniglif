@@ -15,7 +15,7 @@ import { colorsText } from "./wording";
 const LEADERS = ["leader"];
 
 type LeaderSheetProps = {
-  draft: Draft;
+  draft: Pick<Draft, "leader" | "cards">;
   onPick: (leader: CatalogCard) => void;
   onClose: () => void;
 };

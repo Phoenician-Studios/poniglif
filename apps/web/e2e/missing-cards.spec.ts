@@ -227,6 +227,8 @@ test("the missing cards are copied, by keyboard too", async ({
   await buy(page, "mira-regular");
   await openDeck(page);
 
+  // It can't take the focus until the page is ready.
+  await expect(page.getByRole("button", { name: "Missing (8)" })).toBeEnabled();
   await page.getByRole("button", { name: "Missing (8)" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Missing (8)" })).toBeFocused();

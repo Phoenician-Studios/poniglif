@@ -5,6 +5,7 @@ export * from "./dates";
 export * from "./deck";
 export * from "./deck-summary";
 export * from "./deck-rules";
+export * from "./deck-suggestion";
 export { type Holding, holdingOf } from "./holding";
 export { formatSignedUsd, formatUsd, parseUsd } from "./money";
 export * from "./missing-cards";

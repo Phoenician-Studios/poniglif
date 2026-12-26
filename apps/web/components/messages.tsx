@@ -27,7 +27,7 @@ type CardOutlinesProps = {
   mark?: "?" | "?!";
 };
 
-const CardOutlines = ({ mark }: CardOutlinesProps) => {
+export const CardOutlines = ({ mark }: CardOutlinesProps) => {
   const outline =
     "absolute top-2.5 left-1/2 -ml-19.75 h-55.25 w-39.5 origin-[50%_120%] animate-sway rounded-2xl border-4 border-dashed border-ink";
 

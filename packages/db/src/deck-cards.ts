@@ -1,5 +1,5 @@
 import { type CardType, type DeckCard, MAIN_DECK_TYPES } from "@poniglif/core";
-import { type SQL, and, asc, inArray, sql } from "drizzle-orm";
+import { type SQL, and, asc, eq, inArray, sql } from "drizzle-orm";
 import { LONGEST_SEARCH, hasWord, wordsOf } from "./catalog";
 import { inList } from "./in-list";
 import type { Database } from "./index";
@@ -41,6 +41,9 @@ export const catalogCardColumns = {
 /** The provider still has a version of it. Saved decks keep the others. */
 const isListed = sql`${card.number} in (select card_number from printing where hidden_at is null)`;
 
+const hasColor = (colors: string[]) =>
+  sql`exists (select 1 from json_each(${card.colors}) where value in ${inList(colors)})`;
+
 export type DeckCardSearch = {
   /** A card number, or any part of a name. Empty lists every card. */
   query?: string;
@@ -81,8 +84,7 @@ export const findDeckCards = async (
     isListed,
     which,
     inArray(card.type, inList([...types])),
-    colors &&
-      sql`exists (select 1 from json_each(${card.colors}) where value in ${inList(colors)})`,
+    colors && hasColor(colors),
     ...wordsOf(query).map(hasWord),
   );
   const [cards, counts] = await db.batch([
@@ -104,6 +106,31 @@ export const findDeckCards = async (
 /** Searches every card. */
 export const searchDeckCards = (db: Database, search?: DeckCardSearch) =>
   findDeckCards(db, search);
+
+/** A Leader by its card number, unless the provider stopped listing it. */
+export const findLeader = async (
+  db: Database,
+  number: string,
+): Promise<CatalogCard | undefined> => {
+  const [leader] = await db
+    .select(catalogCardColumns)
+    .from(card)
+    .where(and(eq(card.number, number), eq(card.type, "leader"), isListed));
+  return leader;
+};
+
+/** Every card with one of these colors that can go in a deck, on no pages. */
+export const listCardsWithColors = (
+  db: Database,
+  colors: string[],
+): Promise<CatalogCard[]> =>
+  db
+    .select(catalogCardColumns)
+    .from(card)
+    .where(
+      and(isListed, inArray(card.type, [...MAIN_DECK_TYPES]), hasColor(colors)),
+    )
+    .orderBy(asc(card.number));
 
 /** The types of these card numbers. Numbers that don't exist are left out. */
 export const findCardTypes = async (

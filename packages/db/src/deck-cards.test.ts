@@ -7,6 +7,8 @@ import {
   card,
   cardSet,
   findCardTypes,
+  findLeader,
+  listCardsWithColors,
   printing,
   saveCardDetails,
   searchDeckCards,
@@ -270,5 +272,38 @@ describe("finding cards for a deck", () => {
         ["TS01-007", "unknown"],
       ]),
     );
+  });
+});
+
+describe("the cards to suggest a deck from", () => {
+  it("lists every card of the colors that can go in a deck", async () => {
+    const numbersOf = async (colors: string[]) =>
+      (await listCardsWithColors(db, colors)).map(({ number }) => number);
+    expect(await numbersOf(["Blue"])).toEqual(["TS01-002"]);
+    // No Leader, no DON!! card, and no card without details.
+    expect(await numbersOf(["Red", "Green"])).toEqual([
+      "TS01-002",
+      "TS01-003",
+      "TS01-004",
+      "TS01-005",
+    ]);
+  });
+
+  it("leaves out cards that the provider stopped listing", async () => {
+    await db
+      .update(printing)
+      .set({ hiddenAt: new Date() })
+      .where(inArray(printing.cardNumber, ["TS01-001", "TS01-002"]));
+    expect(await listCardsWithColors(db, ["Blue"])).toEqual([]);
+    expect(await findLeader(db, "TS01-001")).toBeUndefined();
+  });
+
+  it("finds a Leader, and nothing else", async () => {
+    expect(await findLeader(db, "TS01-001")).toMatchObject({
+      number: "TS01-001",
+      type: "leader",
+    });
+    expect(await findLeader(db, "TS01-002")).toBeUndefined();
+    expect(await findLeader(db, "TS99-999")).toBeUndefined();
   });
 });
