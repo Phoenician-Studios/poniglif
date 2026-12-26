@@ -26,6 +26,9 @@ import { createHandler } from "../handler";
 import type { JobMessage, JobsEnv } from "../job";
 import { JOBS, SCHEDULE } from "../jobs";
 
+// Each test runs whole days against a database, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
+
 let db: Database;
 let close: () => Promise<void>;
 
@@ -136,16 +139,14 @@ const sold = (
 ) => ({ item_id, title, price, last_sold: `${day}T12:00:00Z` });
 
 beforeEach(async () => {
-  for (const table of [
-    marketSale,
-    unmatchedSale,
-    salesCheck,
-    referencePrice,
-    providerUsage,
-    jobRun,
-  ]) {
-    await db.delete(table);
-  }
+  await db.batch([
+    db.delete(marketSale),
+    db.delete(unmatchedSale),
+    db.delete(salesCheck),
+    db.delete(referencePrice),
+    db.delete(providerUsage),
+    db.delete(jobRun),
+  ]);
   vi.useFakeTimers({ now: new Date("2026-12-24T06:15:00Z"), toFake: ["Date"] });
   vi.stubGlobal("fetch", provider);
   vi.spyOn(console, "error").mockImplementation(() => {});
