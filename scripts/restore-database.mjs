@@ -103,7 +103,7 @@ const restoreBackup = () => {
   const { day, summary } = findBackup();
   console.log(`Restoring the backup of ${day} into ${target}.`);
 
-  const compressed = download(`database/${day}.sql.gz`);
+  const compressed = download(summary.file);
   if (!compressed) stop(`${bucket} has no data for ${day}.`);
   const sqlPath = join(folder, "restore.sql");
   writeFileSync(sqlPath, gunzipSync(readFileSync(compressed)));

@@ -159,6 +159,28 @@ describe("a backup", () => {
     expect(result.output).toContain("row counts don't match for user");
   }, 60_000);
 
+  it("keeps the day's earlier one usable when a second one fails at the end", async () => {
+    const now = (time: string) => ({ now: at(time) });
+    await backUpDatabase(env.SOURCE!, env.BACKUPS, now("09:00"));
+    const summary = async () =>
+      JSON.parse(await (await env.BACKUPS.get(`database/${DAY}.json`))!.text());
+    const first = await summary();
+    const failing: BackupBucket = {
+      get: (key) => env.BACKUPS.get(key),
+      createMultipartUpload: (key) => env.BACKUPS.createMultipartUpload(key),
+      put: async () => {
+        throw new Error("Storage went away");
+      },
+    };
+    await expect(
+      backUpDatabase(env.SOURCE!, failing, now("10:00")),
+    ).rejects.toThrow("went away");
+
+    expect(await summary()).toEqual(first);
+    expect(first.file).toBe(`database/${DAY}T09-00-00.000Z.sql.gz`);
+    expect(await env.BACKUPS.get(first.file)).not.toBeNull();
+  });
+
   it("leaves no file behind when it fails", async () => {
     const day = "2026-12-20";
     const broken: BackupDatabase = {
@@ -173,7 +195,9 @@ describe("a backup", () => {
       }),
     ).rejects.toThrow("went away");
 
-    expect(await env.BACKUPS.get(`database/${day}.sql.gz`)).toBeNull();
+    expect(
+      await env.BACKUPS.get(`database/${day}T09-00-00.000Z.sql.gz`),
+    ).toBeNull();
     expect(await env.BACKUPS.get(`database/${day}.json`)).toBeNull();
   });
 });

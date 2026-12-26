@@ -77,7 +77,7 @@ Nobody has practiced steps 1 and 3, because that would mean deleting a real data
 ## What a backup holds
 
 - `workers/backup` makes one every night at 09:00 UTC, in the bucket `one-piece-staging-backups`. The bucket deletes files after 30 days.
-- `database/<day>.sql.gz` is the whole database as SQL. `database/<day>.json` has the row counts, and is written last. Without it, the backup didn't finish.
+- `database/<day and time>.sql.gz` is the whole database as SQL. `database/<day>.json` names the day's latest finished one and has its row counts. It's written last, so a day without it has no finished backup.
 - `session`, `verification` and `rate_limit` are empty in a backup, because a copy of those rows could let someone into an account. After a restore, everyone signs in again.
 - `deleted-accounts.json` lists the ids of deleted accounts. It's updated every five minutes, so if the database is lost, a deletion from its last five minutes can be missed.
 

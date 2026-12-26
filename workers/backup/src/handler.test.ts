@@ -38,7 +38,10 @@ it("makes a backup at night and records that it worked", async () => {
   await handler.scheduled({ cron: NIGHTLY }, env);
 
   const day = new Date().toISOString().slice(0, 10);
-  expect(saved).toEqual([`database/${day}.sql.gz`, `database/${day}.json`]);
+  expect(saved).toEqual([
+    expect.stringMatching(new RegExp(`^database/${day}T.+\\.sql\\.gz$`)),
+    `database/${day}.json`,
+  ]);
   expect(await db.select().from(jobRun)).toMatchObject([
     { job: "backup", status: "succeeded", details: { rows: { user: 0 } } },
   ]);
