@@ -4,6 +4,7 @@ import * as schema from "./schema";
 export * from "./collection";
 export * from "./catalog";
 export * from "./collection";
+export * from "./deck-rules";
 export * from "./jobs";
 export * from "./market-sales";
 export * from "./provider-usage";
