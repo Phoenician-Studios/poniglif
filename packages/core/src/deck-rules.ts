@@ -102,7 +102,8 @@ const FORMAT_NAMES: Record<DeckFormat, string> = {
 const isActive = ({ startsOn, endsOn }: Official, on: string): boolean =>
   startsOn <= on && (endsOn === null || on <= endsOn);
 
-const cards = (count: number) => `${count} ${count === 1 ? "card" : "cards"}`;
+const cardCount = (count: number) =>
+  `${count} ${count === 1 ? "card" : "cards"}`;
 
 const copies = (count: number) => `${count} ${count === 1 ? "copy" : "copies"}`;
 
@@ -118,7 +119,7 @@ const sizeProblem = (entries: DeckEntry[]): DeckProblem[] => {
       title:
         size < DECK_SIZE
           ? `Add ${DECK_SIZE - size} more ${size === DECK_SIZE - 1 ? "card" : "cards"}`
-          : `Take out ${cards(size - DECK_SIZE)}`,
+          : `Take out ${cardCount(size - DECK_SIZE)}`,
       reason: `A deck needs exactly ${DECK_SIZE}, and this one has ${size}.`,
       cardNumbers: [],
       keep: null,
@@ -332,11 +333,13 @@ const UNCHECKED_REASONS: Record<UncheckedRule["kind"], string> = {
  * listed as unchecked, never as a problem.
  */
 export const checkDeck = (
-  { format, leader, cards: entries }: DeckList,
+  { format, leader, cards }: DeckList,
   rules: DeckRules,
   on: string,
 ): DeckCheck => {
   const today = rulesOn(rules, format, on);
+  // A card that was taken out can stay in the list with no copies.
+  const entries = cards.filter(({ quantity }) => quantity > 0);
   const problems: DeckProblem[] = [];
   const unknown = new Map<UncheckedRule["kind"], Set<string>>();
 

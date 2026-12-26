@@ -251,6 +251,21 @@ describe("the official restrictions", () => {
     ]);
   });
 
+  it("ignores a card with no copies left", () => {
+    const deck = legalDeck();
+    deck.cards.push({
+      card: card("C-14", { colors: ["Blue"], blockNumber: null }),
+      quantity: 0,
+    });
+    const { restrictions } = pair("C-1", "C-14");
+    const using = rules([...restrictions, { ...banned, cardNumber: "C-14" }]);
+
+    expect(checkDeck(deck, using, TODAY)).toEqual({
+      problems: [],
+      unchecked: [],
+    });
+  });
+
   it("accepts one card of a banned pair", () => {
     expect(problemsOf(legalDeck(), pair("C-1", "C-99"))).toEqual([]);
   });

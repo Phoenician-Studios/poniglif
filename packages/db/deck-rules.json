@@ -236,6 +236,13 @@
       "startsOn": "2026-04-01",
       "endsOn": null,
       "source": "https://en.onepiece-cardgame.com/news/blockicon-card.html"
+    },
+    {
+      "kind": "every-format",
+      "cards": ["EB04-061 Monkey.D.Luffy"],
+      "startsOn": "2026-04-01",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=EB04-061"
     }
   ]
 }

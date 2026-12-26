@@ -148,7 +148,7 @@ To change the tables:
 
 To update it when Bandai changes something:
 
-1. Read the [restriction list](https://en.onepiece-cardgame.com/rules/restriction/), the [block number updates](https://en.onepiece-cardgame.com/news/blockicon-card.html) and new cards that say "Under the rules of this game" in the [card list](https://en.onepiece-cardgame.com/cardlist/). Only use the official English site.
+1. Read the [restriction list](https://en.onepiece-cardgame.com/rules/restriction/), the [block number updates](https://en.onepiece-cardgame.com/news/blockicon-card.html) and the [card list](https://en.onepiece-cardgame.com/cardlist/), for new cards that say "Under the rules of this game" or have block icon X. Only use the official English site.
 2. Add an entry with the day it starts and a link to the notice. It has no effect before that day. When a rule ends, set `endsOn` to its last day instead of removing it.
 3. Set `checkedOn` to today, even if nothing changed. Decks show this date.
 
