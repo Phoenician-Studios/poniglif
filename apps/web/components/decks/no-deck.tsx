@@ -28,7 +28,10 @@ export const wayOutOf = (
         choices: { ...next, budget: dollars },
       };
     }
-    if (lack.kind === "cards" && lack.unpriced > 0) {
+    if (
+      lack.kind === "leader-unpriced" ||
+      (lack.kind === "cards" && lack.unpriced > 0)
+    ) {
       return { name: "Drop the budget", choices: { ...next, budget: "" } };
     }
     if (

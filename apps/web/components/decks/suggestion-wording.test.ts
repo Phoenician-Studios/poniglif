@@ -70,3 +70,9 @@ it("says how much the budget is short", () => {
   });
   expect(noDeckText([lack], false)).toContain("over your budget");
 });
+
+it("says when a budget can't count the Leader", () => {
+  const lack = { kind: "leader-unpriced" } as const;
+  expect(lackText(lack, LEADER, false).why).toContain("has no price yet");
+  expect(noDeckText([lack], false)).toContain("This Leader has no price");
+});

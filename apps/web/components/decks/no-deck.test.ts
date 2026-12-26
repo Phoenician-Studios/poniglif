@@ -50,6 +50,9 @@ it("offers to drop the budget, then another format", () => {
     wayOutOf([cards({ unpriced: 3, unchecked: 3 })], choices({ budget: "10" }))
       ?.choices.budget,
   ).toBe("");
+  expect(
+    wayOutOf([{ kind: "leader-unpriced" }], choices({ budget: "10" }))?.name,
+  ).toBe("Drop the budget");
   expect(wayOutOf([cards({ unchecked: 3 })], choices())?.choices.format).toBe(
     "extra",
   );

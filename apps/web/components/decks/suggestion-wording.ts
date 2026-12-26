@@ -83,6 +83,12 @@ export const lackText = (
         title: "Leader",
         why: `You don’t own ${leader.name}, ${leader.number}.`,
       };
+    case "leader-unpriced":
+      return {
+        amount: "1",
+        title: "Leader with a price",
+        why: `${leader.name}, ${leader.number}, has no price yet, so a budget can’t count it.`,
+      };
     case "cards":
       return {
         amount: String(lack.missing),
@@ -117,6 +123,9 @@ export const noDeckText = (lacks: DeckLack[], onlyOwned: boolean): string => {
   }
   if (onlyOwned) {
     return "The cards you own aren’t enough for a deck with this Leader.";
+  }
+  if (kinds.includes("leader-unpriced")) {
+    return "This Leader has no price to keep to a budget.";
   }
   if (lacks.some((lack) => lack.kind === "cards" && lack.unpriced > 0)) {
     return "Too few cards have a price to keep to a budget.";

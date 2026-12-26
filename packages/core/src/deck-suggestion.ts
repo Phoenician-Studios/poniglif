@@ -110,6 +110,8 @@ export type DeckLack =
   | { kind: "rules" }
   | { kind: "leader-not-legal"; reasons: string[] }
   | { kind: "leader-not-owned" }
+  /** It has to be bought, and a budget can't count it. */
+  | { kind: "leader-unpriced" }
   | {
       kind: "cards";
       missing: number;
@@ -378,8 +380,10 @@ export const suggestDeck = <Card extends DeckCard>({
     }
   }
 
+  // Nothing is bought from owned cards, so a budget doesn't matter then.
+  const budgetCents = wishes.onlyOwned ? null : wishes.budgetCents;
   const canBuy = ({ priceCents }: CardStock) =>
-    !wishes.onlyOwned && (wishes.budgetCents === null || priceCents !== null);
+    !wishes.onlyOwned && (budgetCents === null || priceCents !== null);
   const pairs = rules.restrictions.flatMap((rule): [string, string][] =>
     rule.kind === "banned-pair" &&
     rule.startsOn <= on &&
@@ -404,15 +408,15 @@ export const suggestDeck = <Card extends DeckCard>({
     ),
   );
 
+  const lacks: DeckLack[] = [];
+  if (leader.owned === 0 && !canBuy(leader)) {
+    lacks.push({
+      kind: wishes.onlyOwned ? "leader-not-owned" : "leader-unpriced",
+    });
+  }
   const leaderCents =
-    wishes.budgetCents === null || leader.owned > 0
-      ? 0
-      : (leader.priceCents ?? 0);
-  const budget = (wishes.budgetCents ?? 0) - leaderCents;
-  const lacks: DeckLack[] =
-    wishes.onlyOwned && leader.owned === 0
-      ? [{ kind: "leader-not-owned" }]
-      : [];
+    budgetCents === null || leader.owned > 0 ? 0 : (leader.priceCents ?? 0);
+  const budget = (budgetCents ?? 0) - leaderCents;
   let usable = 0;
   let cheapest = Infinity;
 
@@ -453,7 +457,7 @@ export const suggestDeck = <Card extends DeckCard>({
       missing: DECK_SIZE - usable,
       usable,
       unpriced:
-        wishes.budgetCents === null
+        budgetCents === null
           ? 0
           : playable.filter(
               ({ priceCents, owned, copies }) =>
@@ -461,7 +465,7 @@ export const suggestDeck = <Card extends DeckCard>({
             ).length,
       unchecked,
     });
-  } else if (cheapest > budget) {
+  } else if (cheapest > budget && lacks.length === 0) {
     lacks.push({
       kind: "budget",
       shortCents: cheapest - budget,

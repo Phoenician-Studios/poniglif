@@ -385,9 +385,11 @@ describe("no legal deck", () => {
 
   it("needs only the Leader when the cards are there", () => {
     const cards = POOL.map((entry) => ({ ...entry, owned: 4 }));
-    expect(lacksOf(suggest({ cards, onlyOwned: true }))).toEqual([
-      { kind: "leader-not-owned" },
-    ]);
+    for (const budgetCents of [null, 0]) {
+      expect(lacksOf(suggest({ cards, onlyOwned: true, budgetCents }))).toEqual(
+        [{ kind: "leader-not-owned" }],
+      );
+    }
     const leader = { ...LEADER, owned: 1 };
     // The budget doesn't matter then.
     expect(
@@ -411,6 +413,21 @@ describe("no legal deck", () => {
       { kind: "cards", missing: 30, usable: 20, unpriced: 22, unchecked: 0 },
     ]);
     expect(suggest({ cards }).outcome).toBe("deck");
+  });
+
+  it("doesn't buy a Leader without a price on a budget", () => {
+    const cards = POOL.map((entry) => ({ ...entry, owned: 4 }));
+    const leader = { ...LEADER, priceCents: null };
+    for (const budgetCents of [0, 100_000]) {
+      expect(lacksOf(suggest({ cards, leader, budgetCents }))).toEqual([
+        { kind: "leader-unpriced" },
+      ]);
+    }
+    expect(suggest({ cards, leader }).outcome).toBe("deck");
+    expect(
+      suggest({ cards, leader: { ...leader, owned: 1 }, budgetCents: 0 })
+        .outcome,
+    ).toBe("deck");
   });
 });
 
