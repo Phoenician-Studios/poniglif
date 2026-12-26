@@ -163,6 +163,8 @@ A new table is in the backup without any extra work. If its rows could let someo
 
 [Restore the database](docs/restore-the-database.md) has the steps.
 
+The deploy key can update this worker but not create it, because Wrangler first looks for the bucket and the key can't read storage. The test site's worker was created once through Cloudflare's API with the same two bindings. Do the same before the first production deploy.
+
 ### When a job fails
 
 Every day, `.github/workflows/check-jobs.yml` opens a GitHub issue if a job's last run failed or is late. To watch another job, add it to `JOBS` in `scripts/check-jobs.mjs`. The repository is public, so an issue only has the job's name, a time and the type of error.
