@@ -37,9 +37,13 @@ export type AskProvider = <Schema extends z.ZodType>(
   path: string,
   query: Query,
   schema: Schema,
+  /** Sent as JSON. Without it, this is a plain read. */
+  body?: unknown,
 ) => Promise<z.output<Schema>>;
 
 const TIMEOUT_MS = 30_000;
+
+const USER_AGENT = "card-price-client/1.0";
 
 /** The header holds seconds or a date. */
 const readRetryAfter = (response: Response): number | undefined => {
@@ -62,7 +66,7 @@ export const createAskProvider =
     beforeRequest,
     fetch: send = fetch,
   }: ProviderSettings): AskProvider =>
-  async (path, query, schema) => {
+  async (path, query, schema, body) => {
     await beforeRequest?.();
 
     const url = new URL(path, baseUrl);
@@ -71,7 +75,15 @@ export const createAskProvider =
     }
 
     const response = await send(url, {
-      headers: { "x-api-key": apiKey, accept: "application/json" },
+      method: body === undefined ? "GET" : "POST",
+      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: {
+        "x-api-key": apiKey,
+        accept: "application/json",
+        ...(body !== undefined && { "content-type": "application/json" }),
+        // Workers send none by themselves, and CompsAPI refuses that.
+        "user-agent": USER_AGENT,
+      },
       // A redirect could send the key to someone else.
       redirect: "manual",
       signal: AbortSignal.timeout(TIMEOUT_MS),

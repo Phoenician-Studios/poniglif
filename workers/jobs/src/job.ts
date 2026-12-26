@@ -12,7 +12,8 @@ export type JobsEnv = {
   /** "true" once the provider allows us to show its pictures. */
   SHOW_PROVIDER_PICTURES?: string;
   TCGPRICEAPI_KEY?: string;
-  TCGPRICEAPI_REQUESTS_PER_MONTH?: string;
+  /** "free" or "starter". */
+  TCGPRICEAPI_PLAN?: string;
 };
 
 /** A piece of work in the queue. Keep it small, and send ids, not rows. */

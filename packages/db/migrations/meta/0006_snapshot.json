@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "162b21c7-631b-4086-b06e-2b977bd80d60",
+  "id": "62f8f152-6377-4ee6-abe8-a7f90efcb05c",
   "prevId": "57467073-605d-4709-a7a9-1fab7280c131",
   "tables": {
     "account": {
@@ -411,39 +411,9 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "provider": {
-          "name": "provider",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "loaded_at": {
-          "name": "loaded_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
-      "indexes": {
-        "card_set_provider_id": {
-          "name": "card_set_provider_id",
-          "columns": [
-            "provider",
-            "provider_id"
-          ],
-          "isUnique": true
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -451,54 +421,6 @@
         "card_set_released_on": {
           "name": "card_set_released_on",
           "value": "\"card_set\".\"released_on\" is date(\"card_set\".\"released_on\")"
-        }
-      }
-    },
-    "catalog_usage": {
-      "name": "catalog_usage",
-      "columns": {
-        "provider": {
-          "name": "provider",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "day": {
-          "name": "day",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "cards": {
-          "name": "cards",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "catalog_usage_provider_day_pk": {
-          "columns": [
-            "provider",
-            "day"
-          ],
-          "name": "catalog_usage_provider_day_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "catalog_usage_day": {
-          "name": "catalog_usage_day",
-          "value": "\"catalog_usage\".\"day\" is date(\"catalog_usage\".\"day\")"
-        },
-        "catalog_usage_cards": {
-          "name": "catalog_usage_cards",
-          "value": "typeof(\"catalog_usage\".\"cards\") = 'integer' and \"catalog_usage\".\"cards\" >= 0"
         }
       }
     },
@@ -523,6 +445,31 @@
           "value": "\"deck_rules_check\".\"checked_on\" is date(\"deck_rules_check\".\"checked_on\")"
         }
       }
+    },
+    "deleted_account": {
+      "name": "deleted_account",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "disposal": {
       "name": "disposal",
@@ -1091,13 +1038,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "image_link": {
-          "name": "image_link",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "provider": {
           "name": "provider",
           "type": "text",
@@ -1110,20 +1050,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "seen_at": {
-          "name": "seen_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hidden_at": {
-          "name": "hidden_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         }
       },

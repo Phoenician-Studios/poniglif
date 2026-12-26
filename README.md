@@ -114,7 +114,7 @@ The order and the page are in the address, so they survive a reload and work wit
 
 `packages/core/src/price.ts` holds the price rule. The Current Price is the average of the last 30 days' sales, without the ones more than 50% away from the median. It's low data when fewer than three sales count, or when they're so far apart that the rule would leave out all of them.
 
-Prices are worked out from the sales each time a page is opened, so they're never out of date and nothing has to store them. Days are UTC days. If nothing sold in the last 30 days, the page shows the price from the day of the last sale, with its date.
+Prices are worked out from the sales each time a page is opened, so nothing has to store them. They're worked out for the last day the card's sales were gathered, which the page shows as "Updated". If a provider is down, the price and its date stay as they were. Days are UTC days. If nothing sold in the last 30 days, the page shows the price from the day of the last sale, with its date.
 
 A page lists the last 120 days of sales. That's enough for 90 days of price history, because the first of those days needs the 30 before it. A few days more are read but not listed, so the oldest sales are compared with the ones around them too.
 
@@ -163,7 +163,47 @@ Loading the file names every card number that isn't in the catalog. On a deploy 
 - Cloudflare can deliver a message twice, so doing the same one again must be harmless.
 - `startJobRun` and `finishJobRun` in `packages/db` record each run in the `job_run` table, with the error's type but never its message.
 
-To run it on your machine, use `npm run jobs`. It shares the database of `npm run dev`, and has its own local queue. Start a schedule by opening `http://localhost:8788/__scheduled?cron=`, followed by its time.
+To run it on your machine, use `npm run jobs`. It shares the database of `npm run dev`, and has its own local queue. Start a schedule by opening `http://localhost:8788/__scheduled?cron=`, followed by its time with `+` for each space.
+
+### Daily sales
+
+Every day at 06:15 UTC, `daily-sales` gathers what sold on eBay since the last time. The code is in `workers/jobs/src/sales`.
+
+- Cards that someone owns are checked every day, and the rest once a week. If the day's requests run out first, the cards that waited longest go first the next day.
+- `packages/core/src/sale-matching.ts` decides which printing a sale was of. Graded cards, lots and cards that aren't in English are left out. Many sellers call the regular card "Alt Art", so the title and the price both have to fit. The price is compared with a reference price from TCGplayer, which is never shown.
+- A sale that doesn't fit exactly one printing goes to `unmatched_sale` with the reason, and is tried again at the next check. It never counts in a price.
+- Each sale has the provider's id, so running the job again adds nothing twice. Shipping is stored next to the price and isn't part of it.
+- A check reads at most 1,200 sales of a card. If there are more, or the day's requests run out, `sales_check` remembers which days are left for the next check.
+- A card's sales and the date of its check are saved together. If anything fails, neither changes.
+- The run is in `job_run` as `daily-sales`. It's marked as failed if any card couldn't be checked, or if the month's budget is used up.
+
+These settings are in `workers/jobs/wrangler.jsonc`, except for the two keys, which are Worker secrets:
+
+| Name                                | What it is                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SALES_SOURCE`                      | `sample` makes up sales, for the made-up cards only. `compsapi` gets real ones, for the cards that came from TCGPriceAPI, and needs the settings below |
+| `COMPSAPI_PLAN`, `TCGPRICEAPI_PLAN` | The plans we pay for, such as `growth` and `starter`. Without them, `free`                                                                             |
+| `COMPSAPI_KEY`, `TCGPRICEAPI_KEY`   | The providers' keys                                                                                                                                    |
+
+`packages/providers/src/plans.ts` holds what each plan costs and allows. The job spreads a plan's requests over the month and stops at its limit, and a test checks that the plans can't cost more than $100 a month together. Leave "auto upgrade" and "top up searches" off at CompsAPI, because those can cost more.
+
+To try it on your machine, start `npm run jobs`, open `http://localhost:8788/__scheduled?cron=15+6+*+*+*`, and look at a sample card's page.
+
+### Backups
+
+`workers/backup` is a worker of its own, so the code that can read every backup does nothing else. Every night it copies the database to private storage, which keeps it for 30 days. It writes SQL that fills an empty database, and records the run in `job_run`.
+
+Someone who deletes their account must stay deleted after a restore. A trigger keeps the ids of deleted accounts in `deleted_account`, and the worker copies them to the same storage every five minutes. `scripts/restore-database.mjs` uses that list.
+
+A new table is in the backup without any extra work. If its rows could let someone in, such as tokens, add it to `EMPTY_IN_BACKUP` in `workers/backup/src/dump.ts`. If it can grow large and holds nothing private, add it to `READ_IN_PAGES`.
+
+[Restore the database](docs/restore-the-database.md) has the steps.
+
+The deploy key can update this worker but not create it, because Wrangler first looks for the bucket and the key can't read storage. The test site's worker was created once through Cloudflare's API with the same two bindings. Do the same before the first production deploy.
+
+### When a job fails
+
+Every day, `.github/workflows/check-jobs.yml` opens a GitHub issue if a job's last run failed or is late. To watch another job, add it to `JOBS` in `scripts/check-jobs.mjs`. The repository is public, so an issue only has the job's name, a time and the type of error.
 
 ### Data providers
 
@@ -184,12 +224,12 @@ The `load-catalog` job loads sets and their printings every night. It finds new 
 
 The settings are in `workers/jobs/wrangler.jsonc`:
 
-| Setting                          | What it does                                                                                       |
-| -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `CATALOG_SOURCE`                 | `made-up` needs no key and loads one sample set. `tcgpriceapi` loads the real cards                |
-| `CATALOG_CARDS_PER_DAY`          | How much of the provider's daily card limit the load may use. The price update needs the rest      |
-| `TCGPRICEAPI_REQUESTS_PER_MONTH` | Where we stop, below the plan's own limit                                                          |
-| `SHOW_PROVIDER_PICTURES`         | `true` shows the provider's pictures. Keep it `false` until the provider has allowed it in writing |
+| Setting                  | What it does                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `CATALOG_SOURCE`         | `made-up` needs no key and loads one sample set. `tcgpriceapi` loads the real cards                |
+| `CATALOG_CARDS_PER_DAY`  | How much of the provider's daily card limit the load may use. The price update needs the rest      |
+| `TCGPRICEAPI_PLAN`       | The plan we pay for, as for prices. Both jobs count towards its monthly limit                      |
+| `SHOW_PROVIDER_PICTURES` | `true` shows the provider's pictures. Keep it `false` until the provider has allowed it in writing |
 
 `tcgpriceapi` also needs the secret `TCGPRICEAPI_KEY`. The free plan is only for personal use, so the site needs a paid one.
 
