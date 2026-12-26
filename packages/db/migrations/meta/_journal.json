@@ -47,8 +47,15 @@
     {
       "idx": 6,
       "version": "6",
-      "when": 1798265738669,
-      "tag": "0006_decks",
+      "when": 1798265584078,
+      "tag": "0006_deleted_account",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798266232238,
+      "tag": "0007_decks",
       "breakpoints": true
     }
   ]

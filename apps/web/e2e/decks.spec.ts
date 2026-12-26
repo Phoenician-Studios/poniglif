@@ -181,6 +181,20 @@ test("unsaved changes survive a reload and can be discarded", async ({
   await expect(page.getByText("unsaved changes")).toHaveCount(0);
 });
 
+test("a change that was undone doesn't come back", async ({ page }) => {
+  await signUp(page);
+  await page.goto(`/decks/${await makeDeck(page)}`);
+  await inDeck(page).getByRole("button", { name: "Add one Moss" }).click();
+  await expect(status(page)).toContainText("10 of 50");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(status(page)).toContainText("9 of 50");
+
+  await page.reload();
+  await inDeck(page).getByRole("button", { name: "Add one Moss" }).click();
+  await expect(status(page)).toContainText("10 of 50");
+  await expect(page.getByText("Your unsaved changes are back.")).toHaveCount(0);
+});
+
 test("a save that fails says so and keeps the changes", async ({ page }) => {
   await signUp(page);
   await page.goto(`/decks/${await makeDeck(page)}`);

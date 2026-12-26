@@ -7,7 +7,7 @@ import {
   sharesColor,
 } from "@poniglif/core";
 import type { CatalogCard, SavedDeck } from "@poniglif/db";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Note } from "./deck-note";
 import { type Draft, forgetDraft, keepDraft, readDraft } from "./draft-store";
 import { cardsText, countText } from "./wording";
@@ -179,11 +179,15 @@ export const useKeptDraft = (
   deckId: string,
   { draft, hasChanges, savedAt }: ReturnType<typeof useDeckDraft>,
 ) => {
-  const [first] = useState(draft);
+  const hadChanges = useRef(false);
 
   useEffect(() => {
-    if (hasChanges) keepDraft(deckId, draft, savedAt);
-    // The kept changes are read just after the page opens. Don't lose them.
-    else if (draft !== first) forgetDraft(deckId);
-  }, [deckId, draft, first, hasChanges, savedAt]);
+    if (hasChanges) {
+      keepDraft(deckId, draft, savedAt);
+      hadChanges.current = true;
+    }
+    // The kept changes are read just after the page opens, so until then there
+    // are none here. Don't lose them.
+    else if (hadChanges.current) forgetDraft(deckId);
+  }, [deckId, draft, hasChanges, savedAt]);
 };

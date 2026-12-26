@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "36228ae9-d8e8-4da1-ae2c-2dc989a474ea",
+  "id": "62f8f152-6377-4ee6-abe8-a7f90efcb05c",
   "prevId": "57467073-605d-4709-a7a9-1fab7280c131",
   "tables": {
     "account": {
@@ -424,174 +424,6 @@
         }
       }
     },
-    "deck": {
-      "name": "deck",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "leader_number": {
-          "name": "leader_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "format": {
-          "name": "format",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'standard'"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
-        }
-      },
-      "indexes": {
-        "deck_user": {
-          "name": "deck_user",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "deck_user_id_user_id_fk": {
-          "name": "deck_user_id_user_id_fk",
-          "tableFrom": "deck",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "deck_leader_number_card_number_fk": {
-          "name": "deck_leader_number_card_number_fk",
-          "tableFrom": "deck",
-          "tableTo": "card",
-          "columnsFrom": [
-            "leader_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "deck_card": {
-      "name": "deck_card",
-      "columns": {
-        "deck_id": {
-          "name": "deck_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "card_number": {
-          "name": "card_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "deck_card_deck_id_deck_id_fk": {
-          "name": "deck_card_deck_id_deck_id_fk",
-          "tableFrom": "deck_card",
-          "tableTo": "deck",
-          "columnsFrom": [
-            "deck_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "deck_card_card_number_card_number_fk": {
-          "name": "deck_card_card_number_card_number_fk",
-          "tableFrom": "deck_card",
-          "tableTo": "card",
-          "columnsFrom": [
-            "card_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "deck_card_deck_id_card_number_pk": {
-          "columns": [
-            "deck_id",
-            "card_number"
-          ],
-          "name": "deck_card_deck_id_card_number_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "deck_card_quantity": {
-          "name": "deck_card_quantity",
-          "value": "typeof(\"deck_card\".\"quantity\") = 'integer' and \"deck_card\".\"quantity\" >= 1"
-        }
-      }
-    },
     "deck_rules_check": {
       "name": "deck_rules_check",
       "columns": {
@@ -613,6 +445,31 @@
           "value": "\"deck_rules_check\".\"checked_on\" is date(\"deck_rules_check\".\"checked_on\")"
         }
       }
+    },
+    "deleted_account": {
+      "name": "deleted_account",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "disposal": {
       "name": "disposal",

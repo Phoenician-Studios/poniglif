@@ -125,6 +125,16 @@ export const rateLimit = sqliteTable("rate_limit", {
   lastRequest: integer("last_request").notNull(),
 });
 
+/**
+ * Accounts deleted in the last weeks, so a restored backup can delete them
+ * again. A trigger adds them, however an account gets deleted. The id is random
+ * and says nothing about the person.
+ */
+export const deletedAccount = sqliteTable("deleted_account", {
+  userId: text("user_id").primaryKey(),
+  deletedAt: recordedAt("deleted_at"),
+});
+
 export const cardSet = sqliteTable(
   "card_set",
   {
