@@ -1,7 +1,12 @@
 import { CARD_COLORS } from "@poniglif/core";
-import { DECK_CARDS_PER_PAGE, searchDeckCards } from "@poniglif/db";
+import {
+  DECK_CARDS_PER_PAGE,
+  type DeckCardSearchResult,
+  searchDeckCards,
+} from "@poniglif/db";
 import { z } from "zod";
 import { getDb } from "../../../../server/db";
+import { answer, forCollector } from "../../../../server/purchase-api";
 import { parsePage } from "../../../../server/page-number";
 import { errorsIn } from "../../../../server/purchase-rules";
 
@@ -27,6 +32,9 @@ const search = z.object({
     CARD_COLORS,
     `color can be ${CARD_COLORS.join(", ")}, with commas between them.`,
   ),
+  owned: z
+    .enum(["true", "false"], "owned can be true or false.")
+    .default("false"),
   page: z
     .string()
     .default("1")
@@ -38,7 +46,7 @@ const search = z.object({
  * GET /api/v1/cards?q=mira&type=character,event&color=Red,Green&page=1
  *
  * One result per card number, for building decks. Without a type it leaves out
- * Leaders.
+ * Leaders. With owned=true it lists only the signed-in collector's cards.
  */
 export const GET = async (request: Request): Promise<Response> => {
   const { data, error } = search.safeParse(
@@ -51,12 +59,17 @@ export const GET = async (request: Request): Promise<Response> => {
     );
   }
 
-  const { q, type, color, page } = data;
-  const result = await searchDeckCards(getDb(), {
-    query: q,
-    types: type,
-    colors: color,
+  const { q, type, color, owned, page } = data;
+  const wanted = { query: q, types: type, colors: color, page };
+  const pageOf = (result: DeckCardSearchResult) => ({
+    ...result,
     page,
+    pageSize: DECK_CARDS_PER_PAGE,
   });
-  return Response.json({ ...result, page, pageSize: DECK_CARDS_PER_PAGE });
+  if (owned === "true") {
+    return forCollector(async ({ collection }) =>
+      answer(pageOf(await collection.searchDeckCards(wanted))),
+    );
+  }
+  return Response.json(pageOf(await searchDeckCards(getDb(), wanted)));
 };

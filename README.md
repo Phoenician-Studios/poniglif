@@ -120,7 +120,17 @@ Changes count once the collector presses "Save deck". Until then the browser kee
 - `collection.decks` reads and changes the signed-in collector's decks, and no one else's.
 - `/api/v1/decks` does everything the pages do. `PUT /api/v1/decks/{id}` replaces the whole deck, `PATCH` only renames it, and `POST /api/v1/decks/{id}/copies` copies it.
 - `GET /api/v1/decks/{id}/check` compares a saved deck with the official rules. `verdict` is `ready`, `draft`, `not-legal`, or `unchecked` when nothing is wrong but a detail is missing, such as a block number. Only `ready` means that a deck can be played.
-- `/api/v1/cards` finds cards for a deck, one per card number. `/api/v1/printings` lists every printing instead.
+- `/api/v1/cards` finds cards for a deck, one per card number. `/api/v1/printings` lists every printing instead. With `owned=true`, `/api/v1/cards` only finds cards that the signed-in collector owns.
+
+### Owned and missing cards
+
+The builder compares the deck with the collection, also before it's saved. Every printing of a card counts as owned, and sold copies don't. Each deck is compared with the whole collection, so one owned copy counts for every deck that uses the card. That's our assumption for now.
+
+A missing copy costs what the cheapest printing with a Current Price costs. Copies of cards without a price are left out of the total and counted next to it.
+
+- `packages/core/src/missing-cards.ts` works out what a deck needs, for the builder and the API.
+- `GET /api/v1/decks/{id}/missing-cards` gives the missing cards of a saved deck and their cost.
+- `GET /api/v1/collection/cards?number=TS01-001,TS01-002` gives the copies owned and the price of up to 100 cards. The builder uses it for cards that didn't come with the page, and again when someone returns to the tab.
 
 ### Card details
 

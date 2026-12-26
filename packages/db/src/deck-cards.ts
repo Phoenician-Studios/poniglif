@@ -1,5 +1,5 @@
 import { type CardType, type DeckCard, MAIN_DECK_TYPES } from "@poniglif/core";
-import { and, asc, inArray, sql } from "drizzle-orm";
+import { type SQL, and, asc, inArray, sql } from "drizzle-orm";
 import { LONGEST_SEARCH, hasWord, wordsOf } from "./catalog";
 import { inList } from "./in-list";
 import type { Database } from "./index";
@@ -41,7 +41,7 @@ export const catalogCardColumns = {
 /** The provider still has a version of it. Saved decks keep the others. */
 const isListed = sql`${card.number} in (select card_number from printing where hidden_at is null)`;
 
-type DeckCardSearch = {
+export type DeckCardSearch = {
   /** A card number, or any part of a name. Empty lists every card. */
   query?: string;
   types?: readonly CardType[];
@@ -61,8 +61,11 @@ export type DeckCardSearchResult = {
  * Finds cards for a deck, one per card number, cheapest to play first. Cards
  * whose details aren't loaded yet can't be found here, nor those that the
  * provider stopped listing.
+ *
+ * `which` narrows it further. It isn't exported from the package, because it
+ * can reach private tables. collectionOf uses it.
  */
-export const searchDeckCards = async (
+export const findDeckCards = async (
   db: Database,
   {
     query = "",
@@ -70,11 +73,13 @@ export const searchDeckCards = async (
     colors,
     page = 1,
   }: DeckCardSearch = {},
+  which?: SQL,
 ): Promise<DeckCardSearchResult> => {
   if (query.trim().length > LONGEST_SEARCH) return { cards: [], total: 0 };
 
   const matches = and(
     isListed,
+    which,
     inArray(card.type, inList([...types])),
     colors &&
       sql`exists (select 1 from json_each(${card.colors}) where value in ${inList(colors)})`,
@@ -95,6 +100,10 @@ export const searchDeckCards = async (
   ]);
   return { cards, total: counts[0]?.total ?? 0 };
 };
+
+/** Searches every card. */
+export const searchDeckCards = (db: Database, search?: DeckCardSearch) =>
+  findDeckCards(db, search);
 
 /** The types of these card numbers. Numbers that don't exist are left out. */
 export const findCardTypes = async (

@@ -1,10 +1,17 @@
 "use client";
 
-import { type DeckRules, allowsAnyCopies, checkDeck } from "@poniglif/core";
+import {
+  type DeckRules,
+  allowsAnyCopies,
+  checkDeck,
+  needsOf,
+  summarizeNeeds,
+} from "@poniglif/core";
 import type { CatalogCard, DeckContents, SavedDeck } from "@poniglif/db";
 import { unstable_rethrow } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
+import type { NumberedStock } from "../../server/card-stock";
 import type { SaveResult } from "../../server/deck-actions";
 import { useIsReady } from "../account/use-is-ready";
 import { Button, ButtonRow } from "../button";
@@ -18,18 +25,23 @@ import type { Draft } from "./draft-store";
 import { flagsFor } from "./flags";
 import { PencilIcon } from "./icons";
 import { LeaderSheet } from "./leader-sheet";
+import { MissingCards } from "./missing-cards";
+import { OwnedSummary } from "./owned-summary";
 import { PairSheet } from "./pair-sheet";
 import { RenameDeck } from "./rename-deck";
+import { useCardStock } from "./use-card-stock";
 import { contentsOf, useDeckDraft, useKeptDraft } from "./use-deck-draft";
 
-type Pane = "deck" | "add";
+type Pane = "deck" | "add" | "missing";
+
+type Listed = { card: { number: string }; quantity: number };
 
 /** Such as "1xTS01-001" and "4xTS01-002", which other deck tools read too. */
+const listOf = (cards: Listed[]) =>
+  cards.map(({ card, quantity }) => `${quantity}x${card.number}`).join("\n");
+
 const deckListOf = ({ leader, cards }: Draft) =>
-  [
-    ...(leader ? [`1x${leader.number}`] : []),
-    ...cards.map(({ card, quantity }) => `${quantity}x${card.number}`),
-  ].join("\n");
+  listOf([...(leader ? [{ card: leader, quantity: 1 }] : []), ...cards]);
 
 const whyNotSaved = (result: Exclude<SaveResult, { outcome: "saved" }>) =>
   result.outcome === "missing"
@@ -38,6 +50,8 @@ const whyNotSaved = (result: Exclude<SaveResult, { outcome: "saved" }>) =>
 
 type DeckBuilderProps = {
   deck: SavedDeck;
+  /** What the collector has of the cards in the saved deck. */
+  stock: NumberedStock[];
   /** Undefined when nobody has loaded them. */
   rules: DeckRules | undefined;
   /** The day the rules are for, such as "2026-12-24". */
@@ -46,7 +60,13 @@ type DeckBuilderProps = {
 };
 
 /** Where a deck is put together. Changes count once they're saved. */
-export const DeckBuilder = ({ deck, rules, today, save }: DeckBuilderProps) => {
+export const DeckBuilder = ({
+  deck,
+  stock: savedStock,
+  rules,
+  today,
+  save,
+}: DeckBuilderProps) => {
   const builder = useDeckDraft(deck, {
     allowsAnyCopies: (card) => allowsAnyCopies(card, rules, today),
   });
@@ -59,6 +79,14 @@ export const DeckBuilder = ({ deck, rules, today, save }: DeckBuilderProps) => {
   const isReady = useIsReady();
   const deckCards = useRef<HTMLElement>(null);
   const addCards = useRef<HTMLDivElement>(null);
+  const stock = useCardStock(savedStock);
+  const needs = summarizeNeeds(needsOf(draft, stock.stockOf));
+  const { ask } = stock;
+  const numbers = [draft.leader, ...draft.cards.map(({ card }) => card)]
+    .flatMap((card) => card?.number ?? [])
+    .join(",");
+  // Unsaved changes can have cards that didn't come with the page.
+  useEffect(() => ask(numbers.split(",").filter(Boolean)), [ask, numbers]);
   const closeSheet = () => setSheet(undefined);
   const check = checkDeck(draft, rules, today);
 
@@ -85,10 +113,10 @@ export const DeckBuilder = ({ deck, rules, today, save }: DeckBuilderProps) => {
       }
     });
 
-  const copyList = async () => {
+  const copy = async (list: string, done: string) => {
     try {
-      await navigator.clipboard.writeText(deckListOf(draft));
-      say("Deck list copied. Paste it anywhere.");
+      await navigator.clipboard.writeText(list);
+      say(done);
     } catch {
       say("Your browser didn’t allow copying.");
     }
@@ -112,6 +140,18 @@ export const DeckBuilder = ({ deck, rules, today, save }: DeckBuilderProps) => {
     if (builder.quantityOf(card.number) === 1) keepFocus();
   };
 
+  const missingName = needs.isComplete
+    ? `Missing (${needs.missing})`
+    : "Missing";
+  const ownedSummary = (
+    <OwnedSummary
+      needs={needs}
+      hasLeader={draft.leader !== null}
+      hasFailed={numbers.split(",").some(stock.hasFailed)}
+      onTryAgain={stock.tryAgain}
+    />
+  );
+
   return (
     <>
       <DeckHeader
@@ -134,7 +174,9 @@ export const DeckBuilder = ({ deck, rules, today, save }: DeckBuilderProps) => {
             </Button>
             <Button
               variant="secondary"
-              onClick={copyList}
+              onClick={() =>
+                copy(deckListOf(draft), "Deck list copied. Paste it anywhere.")
+              }
               disabled={!isReady || (total === 0 && !draft.leader)}
             >
               Copy deck list
@@ -149,12 +191,13 @@ export const DeckBuilder = ({ deck, rules, today, save }: DeckBuilderProps) => {
         <div
           role="group"
           aria-label="Show"
-          className="sticky top-3 z-10 mb-4.5 grid grid-cols-2 gap-1 rounded-full bg-surface p-1 shadow-[0_6px_18px_#1c243326] md:hidden"
+          className="sticky top-3 z-10 mb-4.5 grid grid-cols-3 gap-1 rounded-full bg-surface p-1 shadow-[0_6px_18px_#1c243326] md:hidden"
         >
           {(
             [
               ["deck", `Deck (${total})`],
               ["add", "Add cards"],
+              ["missing", missingName],
             ] as const
           ).map(([id, name]) => (
             <button
@@ -163,7 +206,7 @@ export const DeckBuilder = ({ deck, rules, today, save }: DeckBuilderProps) => {
               aria-pressed={pane === id}
               disabled={!isReady}
               onClick={() => setPane(id)}
-              className="min-h-11 rounded-full font-bold whitespace-nowrap aria-pressed:bg-ink aria-pressed:text-white"
+              className="min-h-11 rounded-full text-[15px] font-bold whitespace-nowrap aria-pressed:bg-ink aria-pressed:text-white max-[345px]:text-[13px]"
             >
               {name}
             </button>
@@ -199,11 +242,14 @@ export const DeckBuilder = ({ deck, rules, today, save }: DeckBuilderProps) => {
                 builder.takeMisfits();
                 keepFocus();
               }}
-            />
+            >
+              {ownedSummary}
+            </DeckStatus>
             <DeckNumbers cards={draft.cards} />
             <DeckCards
               ref={deckCards}
               draft={draft}
+              stockOf={stock.stockOf}
               flags={flagsFor(check.problems)}
               onPickLeader={() => setSheet("leader")}
               onLess={takeOne}
@@ -212,14 +258,59 @@ export const DeckBuilder = ({ deck, rules, today, save }: DeckBuilderProps) => {
           </div>
           <div
             ref={addCards}
-            className={`min-w-0 ${pane === "add" ? "" : "max-md:hidden"}`}
+            className={`grid min-w-0 animate-rise grid-cols-[minmax(0,1fr)] gap-5.5 rounded-box bg-surface px-5 py-6 md:px-6 min-[69rem]:px-8 ${pane === "deck" ? "max-md:hidden" : ""}`}
           >
-            <AddCards
-              leader={draft.leader}
-              quantityOf={builder.quantityOf}
-              onLess={builder.takeOne}
-              onMore={builder.addOne}
-            />
+            <div
+              role="group"
+              aria-label="Show in this box"
+              className="flex gap-2 max-md:hidden"
+            >
+              {(
+                [
+                  ["add", "Add cards"],
+                  ["missing", missingName],
+                ] as const
+              ).map(([id, name]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={(pane === "missing") === (id === "missing")}
+                  disabled={!isReady}
+                  onClick={() => setPane(id)}
+                  className="min-h-11 rounded-full border-2 border-ink px-4 text-[15px] font-bold whitespace-nowrap aria-pressed:bg-ink aria-pressed:text-white"
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            {/* Only hidden, so that the search is still there on return. */}
+            <div className={pane === "missing" ? "hidden" : ""}>
+              <AddCards
+                leader={draft.leader}
+                quantityOf={builder.quantityOf}
+                stockOf={stock.stockOf}
+                askStock={ask}
+                onLess={builder.takeOne}
+                onMore={builder.addOne}
+              />
+            </div>
+            {pane === "missing" && (
+              <MissingCards
+                needs={needs}
+                status={ownedSummary}
+                onCopy={() =>
+                  copy(
+                    listOf(
+                      needs.cards.map(({ card, missing }) => ({
+                        card,
+                        quantity: missing,
+                      })),
+                    ),
+                    "Missing list copied. Paste it anywhere.",
+                  )
+                }
+              />
+            )}
           </div>
         </div>
       </div>

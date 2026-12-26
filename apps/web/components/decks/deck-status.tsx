@@ -7,6 +7,7 @@ import {
   formatDate,
   verdictOf,
 } from "@poniglif/core";
+import type { ReactNode } from "react";
 import { OutsideLink } from "../account/text-link";
 import type { Draft } from "./draft-store";
 import { FormatField } from "./format-field";
@@ -28,6 +29,8 @@ type DeckStatusProps = {
   rules: DeckRules | undefined;
   today: string;
   fixes: Fixes;
+  /** Goes below the bar, such as how much of the deck is owned. */
+  children?: ReactNode;
   onPickFormat: (format: DeckFormat) => void;
   onTakeMisfits: () => void;
 };
@@ -42,6 +45,7 @@ export const DeckStatus = ({
   rules,
   today,
   fixes,
+  children,
   onPickFormat,
   onTakeMisfits,
 }: DeckStatusProps) => {
@@ -62,6 +66,7 @@ export const DeckStatus = ({
         </VerdictPill>
       </div>
       <Meter share={total / DECK_SIZE} color="fill-primary" isTall />
+      {children}
       {hasChanges && (
         <p className="text-[15px] font-semibold text-ink-muted">
           You have changes that aren’t saved yet.

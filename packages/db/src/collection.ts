@@ -16,9 +16,15 @@ import {
   sql,
 } from "drizzle-orm";
 import { type CatalogPrinting, printingColumns } from "./catalog";
+import {
+  type DeckCardSearch,
+  type DeckCardSearchResult,
+  findDeckCards,
+} from "./deck-cards";
 import { decksOf } from "./decks";
+import { inList } from "./in-list";
 import type { Database } from "./index";
-import { pricedOnFor } from "./market-sales";
+import { type RecentSale, pricedOnFor } from "./market-sales";
 import {
   card,
   cardSet,
@@ -47,15 +53,6 @@ export type OwnedPrinting = {
   printing: CatalogPrinting;
   /** Only the ones with copies left. */
   purchases: Purchase[];
-};
-
-type RecentSale = {
-  printingId: string;
-  priceCents: number;
-  /** A plain date, such as "2026-12-24". */
-  soldOn: string;
-  /** The day to work out the price for: when sales were last gathered. */
-  pricedOn: string;
 };
 
 export type PurchaseChange =
@@ -393,6 +390,42 @@ export const collectionOf = (db: Database, collectorId: string) => {
         .where(eq(purchase.userId, collectorId));
       return row?.copies ?? 0;
     },
+
+    /**
+     * Copies owned now of these cards, of every printing together. Cards that
+     * aren't owned are left out.
+     */
+    countCopiesOf: async (
+      cardNumbers: string[],
+    ): Promise<Map<string, number>> => {
+      const rows = await db
+        .select({
+          cardNumber: printing.cardNumber,
+          copies: sql<number>`sum(${purchase.remainingQuantity})`,
+        })
+        .from(purchase)
+        .innerJoin(printing, eq(printing.id, purchase.printingId))
+        .where(and(isOwned, inArray(printing.cardNumber, inList(cardNumbers))))
+        .groupBy(printing.cardNumber);
+      return new Map(
+        rows.map(({ cardNumber, copies }) => [cardNumber, copies]),
+      );
+    },
+
+    /** Like searchDeckCards, with only the cards owned now. */
+    searchDeckCards: (search?: DeckCardSearch): Promise<DeckCardSearchResult> =>
+      findDeckCards(
+        db,
+        search,
+        inArray(
+          card.number,
+          db
+            .select({ number: printing.cardNumber })
+            .from(purchase)
+            .innerJoin(printing, eq(printing.id, purchase.printingId))
+            .where(isOwned),
+        ),
+      ),
 
     listPurchases: () =>
       db
