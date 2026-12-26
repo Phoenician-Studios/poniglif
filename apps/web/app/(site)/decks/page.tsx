@@ -11,12 +11,16 @@ import {
   deleteDeck,
   renameDeck,
 } from "../../../server/deck-actions";
+import { loadDeckRules, resultOf } from "../../../server/deck-check";
 
 export const metadata: Metadata = { title: "My decks" };
 
 const DecksPage = async () => {
   const { collection } = await requireCollector(decksHref);
-  const decks = await collection.decks.list();
+  const [decks, official] = await Promise.all([
+    collection.decks.list(),
+    loadDeckRules(),
+  ]);
 
   if (decks.length === 0) {
     return (
@@ -36,7 +40,10 @@ const DecksPage = async () => {
       />
       <div className="page-width pt-1.5 md:pt-7.5">
         <DeckShelf
-          decks={decks}
+          decks={decks.map((deck) => ({
+            ...deck,
+            result: resultOf(deck, official),
+          }))}
           rename={renameDeck}
           copy={copyDeck}
           remove={deleteDeck}

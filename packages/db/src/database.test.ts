@@ -113,7 +113,9 @@ describe("resetting the local database", () => {
 
 describe("loading the official deck rules", () => {
   it("replaces them, and names the cards that aren't in the catalog", async () => {
-    const before = await findDeckRules(db);
+    const before = (await findDeckRules(db))!;
+    const isOfficial = ({ source }: { source: string }) =>
+      !source.endsWith("/sample-rules");
     await db.insert(card).values({
       number: "OP06-047",
       name: "Charlotte Pudding",
@@ -131,7 +133,12 @@ describe("loading the official deck rules", () => {
     await reopen();
     await db.delete(card).where(eq(card.number, "OP06-047"));
 
-    expect(await findDeckRules(db)).toEqual(before);
+    // The sample cards' own rules are gone, like any other row there was.
+    expect(await findDeckRules(db)).toEqual({
+      ...before,
+      restrictions: before.restrictions.filter(isOfficial),
+      cardRules: before.cardRules.filter(isOfficial),
+    });
     expect(output).toContain("aren't in the catalog");
     expect(output).toContain("OP14-020");
     expect(output).not.toContain("OP06-047");

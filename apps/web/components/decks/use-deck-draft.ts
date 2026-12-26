@@ -2,6 +2,7 @@
 
 import {
   DECK_SIZE,
+  type DeckFormat,
   MOST_COPIES_IN_DECK,
   countCards,
   sharesColor,
@@ -10,7 +11,7 @@ import type { CatalogCard, SavedDeck } from "@poniglif/db";
 import { useEffect, useRef, useState } from "react";
 import type { Note } from "./deck-note";
 import { type Draft, forgetDraft, keepDraft, readDraft } from "./draft-store";
-import { cardsText, countText } from "./wording";
+import { FORMAT_NAMES, cardsText, countText } from "./wording";
 
 /** Cheapest to play first, like the saved deck and the card search. */
 const inOrder = (cards: Draft["cards"]) =>
@@ -20,15 +21,17 @@ const inOrder = (cards: Draft["cards"]) =>
       (a.number < b.number ? -1 : 1),
   );
 
-const draftOf = ({ name, leader, cards }: Draft): Draft => ({
+const draftOf = ({ name, format, leader, cards }: Draft): Draft => ({
   name,
+  format,
   leader,
   cards,
 });
 
 /** What a save sends. Two drafts with the same contents are the same. */
-export const contentsOf = ({ name, leader, cards }: Draft) => ({
+export const contentsOf = ({ name, format, leader, cards }: Draft) => ({
   name,
+  format,
   leaderNumber: leader?.number ?? null,
   cards: cards.map(({ card, quantity }) => ({ number: card.number, quantity })),
 });
@@ -36,14 +39,26 @@ export const contentsOf = ({ name, leader, cards }: Draft) => ({
 const isSame = (one: Draft, other: Draft) =>
   JSON.stringify(contentsOf(one)) === JSON.stringify(contentsOf(other));
 
+/** A card whose color we don't know isn't marked, like in the rule check. */
 export const fits = (card: CatalogCard, leader: CatalogCard | null) =>
-  !leader || sharesColor(leader, card);
+  !leader ||
+  leader.colors.length === 0 ||
+  card.colors.length === 0 ||
+  sharesColor(leader, card);
 
 export const misfitsIn = (cards: Draft["cards"], leader: CatalogCard | null) =>
   cards.filter(({ card }) => !fits(card, leader));
 
+type DeckDraftOptions = {
+  /** Some cards say that a deck can have any number of them. */
+  allowsAnyCopies: (card: CatalogCard) => boolean;
+};
+
 /** The deck being built, and what changes it. Nothing here saves it. */
-export const useDeckDraft = (deck: SavedDeck) => {
+export const useDeckDraft = (
+  deck: SavedDeck,
+  { allowsAnyCopies }: DeckDraftOptions,
+) => {
   const [draft, setDraft] = useState(() => draftOf(deck));
   const [saved, setSaved] = useState(() => ({
     draft: draftOf(deck),
@@ -55,8 +70,10 @@ export const useDeckDraft = (deck: SavedDeck) => {
 
   // Only in the browser, so the first page is the same as the server's.
   useEffect(() => {
-    const kept = readDraft(deck.id, saved.at);
-    if (!kept || isSame(kept, saved.draft)) return;
+    const stored = readDraft(deck.id, saved.at);
+    if (!stored) return;
+    const kept = { ...saved.draft, ...stored };
+    if (isSame(kept, saved.draft)) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDraft(kept);
     setNote({
@@ -117,7 +134,7 @@ export const useDeckDraft = (deck: SavedDeck) => {
 
     addOne: (card: CatalogCard) => {
       const quantity = quantityOf(card.number);
-      if (quantity >= MOST_COPIES_IN_DECK) {
+      if (quantity >= MOST_COPIES_IN_DECK && !allowsAnyCopies(card)) {
         setNote({
           text: `A deck can hold ${MOST_COPIES_IN_DECK} copies of ${card.number} at most.`,
         });
@@ -133,7 +150,9 @@ export const useDeckDraft = (deck: SavedDeck) => {
       if (quantity > 0) setQuantity(card, quantity - 1);
     },
 
-    takeAll: (card: CatalogCard) => setQuantity(card, 0),
+    /** Takes out the copies above this many. */
+    keepOnly: (card: CatalogCard, quantity: number) =>
+      setQuantity(card, quantity),
 
     takeMisfits: () => {
       const cards = draft.cards.filter(({ card }) => fits(card, draft.leader));
@@ -158,6 +177,9 @@ export const useDeckDraft = (deck: SavedDeck) => {
         `${draft.leader ? "Leader changed to" : "Your Leader is"} ${leader.name}. ${effect}`.trim(),
       );
     },
+
+    pickFormat: (format: DeckFormat) =>
+      change({ format }, `Format changed to ${FORMAT_NAMES[format]}.`),
 
     rename: (name: string) => change({ name }, `Renamed to ${name}.`),
 

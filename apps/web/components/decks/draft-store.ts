@@ -1,8 +1,10 @@
+import type { DeckFormat } from "@poniglif/core";
 import type { CatalogCard } from "@poniglif/db";
 
 /** What the builder is showing, saved or not. */
 export type Draft = {
   name: string;
+  format: DeckFormat;
   leader: CatalogCard | null;
   cards: { card: CatalogCard; quantity: number }[];
 };
@@ -37,11 +39,14 @@ export const forgetDraft = (deckId: string) => {
   }
 };
 
-/** Nothing if the deck was saved somewhere else since. */
+/**
+ * A draft from an older version of the site can miss something. Nothing if the
+ * deck was saved somewhere else since.
+ */
 export const readDraft = (
   deckId: string,
   savedAt: number,
-): Draft | undefined => {
+): Partial<Draft> | undefined => {
   try {
     const text = localStorage.getItem(keyOf(deckId));
     if (!text) return undefined;

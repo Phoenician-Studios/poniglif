@@ -73,10 +73,14 @@ export type DeckProblem = {
   source: string | null;
 };
 
-/** Something we can't tell, because the catalog doesn't have the detail. */
+/**
+ * Something we can't tell, because the catalog doesn't have the detail, or
+ * because the official rules for the format aren't loaded.
+ */
 export type UncheckedRule = {
-  kind: "color" | "block" | "cost" | "trait";
+  kind: "color" | "block" | "cost" | "trait" | "official-rules";
   reason: string;
+  /** Empty when it's about the whole deck. */
   cardNumbers: string[];
 };
 
@@ -106,6 +110,10 @@ const cardCount = (count: number) =>
   `${count} ${count === 1 ? "card" : "cards"}`;
 
 const copies = (count: number) => `${count} ${count === 1 ? "copy" : "copies"}`;
+
+/** Such as "red and green". */
+export const colorsText = (colors: string[]): string =>
+  colors.map((color) => color.toLowerCase()).join(" and ");
 
 const sameText = (some: string, other: string) =>
   some.toLowerCase() === other.toLowerCase();
@@ -137,6 +145,28 @@ const NO_LEADER: DeckProblem = {
   source: null,
 };
 
+/** The oldest block a format allows on one day. Null allows every block. */
+export const lowestBlockIn = (
+  format: DeckFormat,
+  rules: DeckRules,
+  on: string,
+): number | null | undefined =>
+  rules.formats.find((rule) => rule.format === format && isActive(rule, on))
+    ?.lowestBlock;
+
+/** Whether a card's own text lifts the limit on its copies. */
+export const allowsAnyCopies = (
+  { number }: Pick<DeckCard, "number">,
+  rules: DeckRules | undefined,
+  on: string,
+): boolean =>
+  (rules?.cardRules ?? []).some(
+    (rule) =>
+      rule.kind === "any-copies" &&
+      rule.cardNumber === number &&
+      isActive(rule, on),
+  );
+
 /** The rules that apply on one day, with quick answers about one card. */
 const rulesOn = (rules: DeckRules, format: DeckFormat, on: string) => {
   const restrictions = rules.restrictions.filter((rule) => isActive(rule, on));
@@ -163,8 +193,10 @@ const rulesOn = (rules: DeckRules, format: DeckFormat, on: string) => {
 
 type RulesOnDay = ReturnType<typeof rulesOn>;
 
+type MissingDetail = Exclude<UncheckedRule["kind"], "official-rules">;
+
 /** A problem, or the detail that the catalog would need to tell. */
-type Finding = DeckProblem | UncheckedRule["kind"] | undefined;
+type Finding = DeckProblem | MissingDetail | undefined;
 
 const aboutCard = (
   card: DeckCard,
@@ -235,7 +267,7 @@ const checkColor = (card: DeckCard, leader: DeckCard): Finding => {
     : aboutCard(
         card,
         "color",
-        `This card is ${card.colors.join(" and ")}, and your Leader is ${leader.colors.join(" and ")}.`,
+        `This card is ${colorsText(card.colors)}. Your Leader is ${colorsText(leader.colors)}.`,
         0,
       );
 };
@@ -320,7 +352,15 @@ const checkPairs = (inDeck: DeckCard[], rules: RulesOnDay): DeckProblem[] =>
       : [];
   });
 
+const NO_RULES: DeckRules = {
+  checkedOn: "",
+  formats: [],
+  restrictions: [],
+  cardRules: [],
+};
+
 const UNCHECKED_REASONS: Record<UncheckedRule["kind"], string> = {
+  "official-rules": "The official rules for this format aren’t loaded.",
   color: "We don’t know the color of every card.",
   block: "We don’t know the block number of every card.",
   cost: "We don’t know the cost of every card, and your Leader limits it.",
@@ -330,18 +370,20 @@ const UNCHECKED_REASONS: Record<UncheckedRule["kind"], string> = {
 /**
  * Compares a deck with the official rules on one day, such as "2026-12-24".
  * Lists everything that's wrong at once. A detail the catalog doesn't have is
- * listed as unchecked, never as a problem.
+ * listed as unchecked, never as a problem. So is everything official when the
+ * rules aren't loaded.
  */
 export const checkDeck = (
   { format, leader, cards }: DeckList,
-  rules: DeckRules,
+  rules: DeckRules | undefined,
   on: string,
 ): DeckCheck => {
-  const today = rulesOn(rules, format, on);
+  const today = rulesOn(rules ?? NO_RULES, format, on);
   // A card that was taken out can stay in the list with no copies.
   const entries = cards.filter(({ quantity }) => quantity > 0);
   const problems: DeckProblem[] = [];
   const unknown = new Map<UncheckedRule["kind"], Set<string>>();
+  if (!today.formatRule) unknown.set("official-rules", new Set());
 
   const note = (card: DeckCard, ...findings: Finding[]) => {
     for (const finding of findings) {
@@ -387,4 +429,19 @@ export const checkDeck = (
       cardNumbers: [...cardNumbers],
     })),
   };
+};
+
+/**
+ * What to call a deck. It's a draft until it has a Leader and 50 cards, and
+ * "unchecked" when nothing is wrong but something couldn't be checked.
+ */
+export type DeckVerdict = "ready" | "draft" | "not-legal" | "unchecked";
+
+export const verdictOf = ({ problems, unchecked }: DeckCheck): DeckVerdict => {
+  const isDraft = problems.some(
+    ({ kind }) => kind === "no-leader" || kind === "deck-size",
+  );
+  if (isDraft) return "draft";
+  if (problems.length > 0) return "not-legal";
+  return unchecked.length > 0 ? "unchecked" : "ready";
 };

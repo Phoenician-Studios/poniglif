@@ -1,10 +1,11 @@
 "use client";
 
-import { DECK_SIZE, countCards } from "@poniglif/core";
+import { type DeckVerdict, countCards } from "@poniglif/core";
 import type { SavedDeck } from "@poniglif/db";
 import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { CopyResult, RenameResult } from "../../server/deck-actions";
+import type { DeckResult } from "../../server/deck-check";
 import { ButtonLink } from "../button";
 import { CardPicture } from "../card-picture";
 import { CardCaption } from "../card-tile";
@@ -15,12 +16,15 @@ import { forgetDraft } from "./draft-store";
 import { deckHref } from "./hrefs";
 import { CopyIcon, PencilIcon, TrashIcon } from "./icons";
 import { RenameDeck } from "./rename-deck";
-import { countText } from "./wording";
+import { VerdictPill } from "./verdict-pill";
+import { FORMAT_NAMES, countText, thingsText } from "./wording";
 
 type Named = Pick<SavedDeck, "id" | "name">;
 
+type CheckedDeck = SavedDeck & { result: DeckResult };
+
 type DeckShelfProps = {
-  decks: SavedDeck[];
+  decks: CheckedDeck[];
   rename: (id: string, name: string) => Promise<RenameResult>;
   copy: (id: string) => Promise<CopyResult>;
   remove: (id: string) => Promise<void>;
@@ -111,16 +115,22 @@ export const DeckShelf = ({ decks, rename, copy, remove }: DeckShelfProps) => {
 };
 
 type DeckBoxProps = {
-  deck: SavedDeck;
+  deck: CheckedDeck;
   onRename: () => void;
   onCopy: () => void;
   onDelete: () => void;
 };
 
+const OPEN_NAMES: Record<DeckVerdict, string> = {
+  ready: "Open deck",
+  unchecked: "Open deck",
+  draft: "Keep building",
+  "not-legal": "Fix this deck",
+};
+
 const DeckBox = ({ deck, onRename, onCopy, onDelete }: DeckBoxProps) => {
-  const { id, name, leader, cards } = deck;
-  const count = countCards(cards);
-  const isFinished = count === DECK_SIZE && leader !== null;
+  const { id, name, format, leader, cards, result } = deck;
+  const { verdict, problems } = result;
 
   return (
     <article className="grid h-full content-between gap-5 rounded-box bg-surface p-5 md:p-6.5">
@@ -152,18 +162,26 @@ const DeckBox = ({ deck, onRename, onCopy, onDelete }: DeckBoxProps) => {
           <p className="wrap-anywhere text-ink-muted">
             {leader ? `${leader.name}, ${leader.number}` : "No Leader yet"}
           </p>
-          <p className="inline-flex min-h-7.5 items-center rounded-full bg-neutral px-3 text-[15px] font-extrabold whitespace-nowrap">
-            {isFinished ? countText(count) : `Draft, ${countText(count)}`}
-          </p>
+          <VerdictPill verdict={verdict}>
+            {verdict === "draft"
+              ? `Draft, ${countText(countCards(cards))}`
+              : "Not legal"}
+          </VerdictPill>
+          {verdict === "not-legal" && (
+            <p className="text-[15px]">
+              <strong>{thingsText(problems.length)}</strong> before you can play
+              it in {FORMAT_NAMES[format]}.
+            </p>
+          )}
         </div>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
         <ButtonLink
           variant="secondary"
           href={deckHref(id)}
-          aria-label={`${isFinished ? "Open deck" : "Keep building"}, ${name}`}
+          aria-label={`${OPEN_NAMES[verdict]}, ${name}`}
         >
-          {isFinished ? "Open deck" : "Keep building"}
+          {OPEN_NAMES[verdict]}
         </ButtonLink>
         <DeckMenu
           label={`More for ${name}`}

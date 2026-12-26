@@ -1,82 +1,104 @@
-import { DECK_SIZE, countCards } from "@poniglif/core";
-import type { CatalogCard } from "@poniglif/db";
+import {
+  DECK_SIZE,
+  type DeckCheck,
+  type DeckFormat,
+  type DeckRules,
+  countCards,
+  formatDate,
+  verdictOf,
+} from "@poniglif/core";
+import { OutsideLink } from "../account/text-link";
 import type { Draft } from "./draft-store";
+import { FormatField } from "./format-field";
 import { Meter } from "./meter";
+import { FIX_BUTTON, type Fixes, ProblemList } from "./problem-list";
 import { misfitsIn } from "./use-deck-draft";
-import { colorsText, countText } from "./wording";
+import { VerdictPill } from "./verdict-pill";
+import { countText, thingsText } from "./wording";
 
-const TAKE_OUT =
-  "min-h-11 flex-none rounded-full border-2 border-ink bg-surface px-3.75 text-[15px] font-extrabold whitespace-nowrap transition duration-250 ease-spring hover:-translate-y-0.5 hover:bg-ink hover:text-white";
+const OFFICIAL_LIST = "https://en.onepiece-cardgame.com/rules/restriction/";
 
 type DeckStatusProps = {
   draft: Draft;
   total: number;
   hasChanges: boolean;
-  onTakeAll: (card: CatalogCard) => void;
+  /** False until the page's buttons work. */
+  isReady: boolean;
+  check: DeckCheck;
+  rules: DeckRules | undefined;
+  today: string;
+  fixes: Fixes;
+  onPickFormat: (format: DeckFormat) => void;
   onTakeMisfits: () => void;
 };
 
-/** How full the deck is, and the cards that don't fit its Leader. */
+/** How full the deck is, and what to fix before it can be played. */
 export const DeckStatus = ({
-  draft: { leader, cards },
+  draft,
   total,
   hasChanges,
-  onTakeAll,
+  isReady,
+  check,
+  rules,
+  today,
+  fixes,
+  onPickFormat,
   onTakeMisfits,
 }: DeckStatusProps) => {
-  const misfits = misfitsIn(cards, leader);
+  const { problems, unchecked } = check;
+  const misfits = misfitsIn(draft.cards, draft.leader);
 
   return (
     <section
       aria-label="Deck status"
       className="grid animate-rise grid-cols-[minmax(0,1fr)] gap-3.5 rounded-box bg-surface px-5 py-6 md:px-6 min-[69rem]:px-8"
     >
-      <p className="display text-[32px]">{countText(total)}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4.5 gap-y-1">
+        <p className="display text-[32px]">{countText(total)}</p>
+        <VerdictPill
+          verdict={problems.length > 0 ? "not-legal" : verdictOf(check)}
+        >
+          {thingsText(problems.length)}
+        </VerdictPill>
+      </div>
       <Meter share={total / DECK_SIZE} color="fill-primary" isTall />
       {hasChanges && (
         <p className="text-[15px] font-semibold text-ink-muted">
           You have changes that aren’t saved yet.
         </p>
       )}
-      {leader && misfits.length > 0 && (
-        <>
-          <ul className="grid gap-2">
-            {misfits.map(({ card }) => (
-              <li
-                key={card.number}
-                className="flex animate-rise items-center gap-3 rounded-[18px] bg-problem/60 py-2.75 pr-2.5 pl-3.5 max-[345px]:flex-wrap"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-extrabold wrap-anywhere">{card.name}</p>
-                  <p className="text-[15px]">
-                    This card is {colorsText(card.colors)}. Your Leader is{" "}
-                    {colorsText(leader.colors)}.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Take out every ${card.name}, ${card.number}`}
-                  onClick={() => onTakeAll(card)}
-                  className={TAKE_OUT}
-                >
-                  Take out
-                </button>
-              </li>
+      <FormatField
+        format={draft.format}
+        rules={rules}
+        today={today}
+        isDisabled={!isReady}
+        onPick={onPickFormat}
+      />
+      {problems.length > 0 && (
+        <ProblemList problems={problems} draft={draft} fixes={fixes} />
+      )}
+      {misfits.length > 1 && (
+        <div>
+          <button type="button" onClick={onTakeMisfits} className={FIX_BUTTON}>
+            Take out all {countCards(misfits)} that don’t fit
+          </button>
+        </div>
+      )}
+      {unchecked.length > 0 && (
+        <div className="rounded-[18px] bg-panel px-3.5 py-2.75">
+          <h2 className="font-extrabold">What we couldn’t check</h2>
+          <ul className="text-[15px]">
+            {unchecked.map(({ kind, reason }) => (
+              <li key={kind}>{reason}</li>
             ))}
           </ul>
-          {misfits.length > 1 && (
-            <div>
-              <button
-                type="button"
-                onClick={onTakeMisfits}
-                className={TAKE_OUT}
-              >
-                Take out all {countCards(misfits)} that don’t fit
-              </button>
-            </div>
-          )}
-        </>
+        </div>
       )}
+      <p className="text-[15px] text-ink-muted">
+        {rules &&
+          `Official rules last checked ${formatDate(rules.checkedOn)}. `}
+        <OutsideLink href={OFFICIAL_LIST}>See the official list</OutsideLink>
+      </p>
     </section>
   );
 };

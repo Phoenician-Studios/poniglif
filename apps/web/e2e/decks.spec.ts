@@ -147,6 +147,130 @@ test("changing the Leader keeps the cards and marks the ones that don't fit", as
   await expect(status(page)).toContainText("6 of 50");
 });
 
+/** 50 cards that fit Juniper Vale and break no rule. */
+const LEGAL_CARDS = [
+  ...["02", "04"].map((end) => `TS01-0${end}`),
+  ...["01", "02"].map((end) => `TS02-0${end}`),
+  ...["03", "04", "05", "06", "07", "09", "10", "15", "16"].map(
+    (end) => `TS03-0${end}`,
+  ),
+].map((number, index) => ({ number, quantity: index === 0 ? 2 : 4 }));
+
+const toFix = (page: Page) =>
+  status(page).getByRole("list", { name: "What to fix" }).getByRole("listitem");
+
+test("the builder lists everything that's wrong and helps to fix it", async ({
+  page,
+}) => {
+  await signUp(page);
+  const id = await makeDeck(page, {
+    leaderNumber: null,
+    cards: [
+      { number: "TS01-002", quantity: 6 },
+      { number: "TS02-001", quantity: 3 },
+      { number: "TS03-008", quantity: 2 },
+      { number: "TS03-011", quantity: 4 },
+      { number: "TS03-012", quantity: 1 },
+      { number: "TS03-014", quantity: 4 },
+    ],
+  });
+  await page.goto(`/decks/${id}`);
+  await expect(status(page)).toContainText("6 things to fix");
+  await expect(status(page)).toContainText(
+    /Official rules last checked \w{3} \d+, \d{4}\./,
+  );
+
+  await status(page).getByRole("button", { name: "Pick a Leader" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /Mira/ }).click();
+  await expect(toFix(page)).toHaveText([
+    /Add 30 more cards/,
+    /Old Barnaby.*This card is green\. Your Leader is red\./,
+    /Ember Halloway.*Limited to 1 copy on the official list, and you have 2/,
+    /Tobin Reed.*4 copies of a card number, and you have 6/,
+    /Grandmother Star.*Banned on the official list since Jan 1, 2026/,
+    /Gale, Terror of Teacups with All Hands on Deck/,
+  ]);
+  for (const flag of ["Too many", "Doesn’t fit", "Limited to 1", "Banned"]) {
+    await expect(inDeck(page).getByText(flag, { exact: true })).toHaveCount(1);
+  }
+  await expect(inDeck(page).getByText("Banned pair")).toHaveCount(2);
+
+  const fix = (name: string | RegExp) =>
+    status(page).getByRole("button", { name }).click();
+  await fix("Take out 2 Tobin Reed, TS01-002");
+  await expect(inDeck(page)).toBeFocused();
+  await fix("Take out every Old Barnaby, TS02-001");
+  await fix("Take out 1 Ember Halloway, TS03-008");
+  await fix("Take out every Grandmother Star, TS03-012");
+  await fix(/^Choose between Gale/);
+  await page
+    .getByRole("dialog", { name: "Which one stays?" })
+    .getByRole("button", { name: /Keep Gale/ })
+    .click();
+  await expect(inDeck(page)).toBeFocused();
+  await expect(inDeck(page)).not.toContainText("All Hands on Deck");
+  await expect(status(page)).toContainText("1 thing to fix");
+  await expect(toFix(page)).toHaveText([/Add 41 more cards/]);
+
+  await fix("Add 41 more cards");
+  await expect(addCards(page).getByLabel("Card name or number")).toBeFocused();
+});
+
+test("a deck that breaks no rule is ready to play, in the format it was saved in", async ({
+  page,
+}) => {
+  await signUp(page);
+  const id = await makeDeck(page, { cards: LEGAL_CARDS });
+  await page.goto(`/decks/${id}`);
+  await expect(status(page)).toContainText("50 of 50");
+  await expect(status(page)).toContainText("Ready to play");
+  await expect(toFix(page)).toHaveCount(0);
+
+  const format = status(page).getByLabel("Format");
+  await expect(format).toHaveValue("standard");
+  await expect(format).toContainText(/Standard, block \d+\+/);
+  await format.selectOption({ label: "Extra, every block" });
+  await expect(page.getByText("Format changed to Extra.")).toBeVisible();
+  await page.getByRole("button", { name: "Save deck" }).click();
+  await expect(page.getByText("Harbor friends saved.")).toBeVisible();
+  await page.reload();
+  await expect(format).toHaveValue("extra");
+
+  await makeDeck(page, {
+    name: "Star deck",
+    cards: LEGAL_CARDS.map((entry, index) =>
+      index === 1 ? { ...entry, number: "TS03-012" } : entry,
+    ),
+  });
+  await page.goto("/decks");
+  const box = (name: string) =>
+    page.getByRole("article").filter({ hasText: name });
+  await expect(box("Harbor friends")).toContainText("Ready to play");
+  await expect(box("Star deck")).toContainText("Not legal");
+  await expect(box("Star deck")).toContainText(
+    "1 thing to fix before you can play it in Standard.",
+  );
+  await box("Star deck")
+    .getByRole("link", { name: /^Fix this deck/ })
+    .click();
+  await expect(toFix(page)).toHaveText([/Grandmother Star/]);
+});
+
+test("a card that allows any number of copies isn't stopped at 4", async ({
+  page,
+}) => {
+  await signUp(page);
+  const id = await makeDeck(page, {
+    cards: [{ number: "TS03-013", quantity: 4 }],
+  });
+  await page.goto(`/decks/${id}`);
+  await inDeck(page)
+    .getByRole("button", { name: "Add one Quick Spark" })
+    .click();
+  await expect(status(page)).toContainText("5 of 50");
+  await expect(inDeck(page).getByText("Too many")).toHaveCount(0);
+});
+
 test("a deck stops at 50 cards", async ({ page }) => {
   await signUp(page);
   const id = await makeDeck(page, {
@@ -317,6 +441,7 @@ test("the deck screens fit every width and break no rule", async ({ page }) => {
 
   await page.goto(`/decks/${id}`);
   await expect(status(page)).toContainText("9 of 50");
+  await expect(toFix(page)).not.toHaveCount(0);
   await checkWidths("the deck", [
     ["Save deck", "Copy deck list"],
     ["Deck (9)", "Add cards"],

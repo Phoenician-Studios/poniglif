@@ -4,7 +4,10 @@ import {
   type CardDeckRule,
   type CardRestriction,
   type DeckRules,
+  allowsAnyCopies,
   checkDeck,
+  lowestBlockIn,
+  verdictOf,
 } from "./deck-rules";
 
 const TODAY = "2026-12-26";
@@ -121,7 +124,7 @@ describe("colors", () => {
       {
         kind: "color",
         title: "Tobin",
-        reason: "This card is Blue, and your Leader is Red and Green.",
+        reason: "This card is blue. Your Leader is red and green.",
         cardNumbers: ["B-1"],
         keep: 0,
         source: null,
@@ -470,4 +473,60 @@ it("lists every problem at once", () => {
     "block",
     "banned-pair",
   ]);
+});
+
+describe("what to call a deck", () => {
+  const verdict = (deck: DeckList, using: DeckRules | undefined = rules()) =>
+    verdictOf(checkDeck(deck, using, TODAY));
+
+  it("is ready only when everything was checked and nothing is wrong", () => {
+    expect(verdict(legalDeck())).toBe("ready");
+    expect(verdict(deckWith([card("C-1", { blockNumber: null })]))).toBe(
+      "unchecked",
+    );
+    expect(verdict(deckWith([card("C-1", { colors: ["Blue"] })]))).toBe(
+      "not-legal",
+    );
+  });
+
+  it("is a draft without a Leader or 50 cards, whatever else is wrong", () => {
+    expect(verdict({ ...legalDeck(), leader: null })).toBe("draft");
+    expect(verdict(deckWith([card("C-1", { colors: ["Blue"] }), 3]))).toBe(
+      "draft",
+    );
+  });
+
+  it("is never ready when the official rules aren't loaded", () => {
+    const check = checkDeck(legalDeck(), undefined, TODAY);
+    expect(check.problems).toEqual([]);
+    expect(check.unchecked).toEqual([
+      {
+        kind: "official-rules",
+        reason: "The official rules for this format aren’t loaded.",
+        cardNumbers: [],
+      },
+    ]);
+    expect(verdictOf(check)).toBe("unchecked");
+    expect(verdict(legalDeck(), { ...rules(), formats: [] })).toBe("unchecked");
+  });
+});
+
+describe("what a format and a card allow on a day", () => {
+  it("knows the oldest block", () => {
+    expect(lowestBlockIn("standard", rules(), TODAY)).toBe(2);
+    expect(lowestBlockIn("standard", rules(), "2027-04-01")).toBe(3);
+    expect(lowestBlockIn("extra", rules(), TODAY)).toBeNull();
+    expect(lowestBlockIn("standard", rules(), "2026-03-31")).toBeUndefined();
+  });
+
+  it("knows the cards that can have any number of copies", () => {
+    const using = rules(
+      [],
+      [{ ...official, kind: "any-copies", cardNumber: "C-1" }],
+    );
+    expect(allowsAnyCopies(card("C-1"), using, TODAY)).toBe(true);
+    expect(allowsAnyCopies(card("C-1"), using, "2026-03-31")).toBe(false);
+    expect(allowsAnyCopies(card("C-2"), using, TODAY)).toBe(false);
+    expect(allowsAnyCopies(card("C-1"), undefined, TODAY)).toBe(false);
+  });
 });
