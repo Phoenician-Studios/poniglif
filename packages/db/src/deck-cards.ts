@@ -1,6 +1,7 @@
 import { type CardType, type DeckCard, MAIN_DECK_TYPES } from "@poniglif/core";
 import { and, asc, inArray, sql } from "drizzle-orm";
-import { LONGEST_SEARCH, hasWord, inList, wordsOf } from "./catalog";
+import { LONGEST_SEARCH, hasWord, wordsOf } from "./catalog";
+import { inList } from "./in-list";
 import type { Database } from "./index";
 import { card } from "./schema";
 

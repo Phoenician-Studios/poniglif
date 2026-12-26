@@ -54,8 +54,15 @@
     {
       "idx": 7,
       "version": "6",
-      "when": 1798266232238,
-      "tag": "0007_decks",
+      "when": 1798266185849,
+      "tag": "0007_daily_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798266885707,
+      "tag": "0008_decks",
       "breakpoints": true
     }
   ]

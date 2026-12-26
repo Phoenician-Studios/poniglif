@@ -36,3 +36,4 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
           ISSUE_ASSIGNEE: orkunozekin
+          DEPLOY_JOBS: ${{ vars.DEPLOY_JOBS }}

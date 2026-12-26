@@ -18,6 +18,7 @@ import {
 import { type CatalogPrinting, printingColumns } from "./catalog";
 import { decksOf } from "./decks";
 import type { Database } from "./index";
+import { pricedOnFor } from "./market-sales";
 import {
   card,
   cardSet,
@@ -27,6 +28,7 @@ import {
   marketSale,
   printing,
   purchase,
+  salesCheck,
 } from "./schema";
 
 export type Purchase = typeof purchase.$inferSelect;
@@ -52,6 +54,8 @@ type RecentSale = {
   priceCents: number;
   /** A plain date, such as "2026-12-24". */
   soldOn: string;
+  /** The day to work out the price for: when sales were last gathered. */
+  pricedOn: string;
 };
 
 export type PurchaseChange =
@@ -439,18 +443,22 @@ export const collectionOf = (db: Database, collectorId: string) => {
       return [...owned.values()];
     },
 
-    /** The market's sales of the printings owned now, on and between two days. */
+    /** The market's sales behind the prices of the printings owned now. */
     listMarketSalesOfOwned: (
-      firstDay: string,
-      lastDay: string,
-    ): Promise<RecentSale[]> =>
-      db
+      today: string,
+      days: number,
+    ): Promise<RecentSale[]> => {
+      const pricedOn = pricedOnFor(today);
+      return db
         .select({
           printingId: marketSale.printingId,
           priceCents: marketSale.priceCents,
           soldOn: marketSale.soldOn,
+          pricedOn,
         })
         .from(marketSale)
+        .innerJoin(printing, eq(printing.id, marketSale.printingId))
+        .leftJoin(salesCheck, eq(salesCheck.cardNumber, printing.cardNumber))
         .where(
           and(
             // Not a list of ids, because D1 takes at most 100 values.
@@ -461,10 +469,11 @@ export const collectionOf = (db: Database, collectorId: string) => {
                 .from(purchase)
                 .where(isOwned),
             ),
-            gte(marketSale.soldOn, firstDay),
-            lte(marketSale.soldOn, lastDay),
+            gte(marketSale.soldOn, sql`date(${pricedOn}, ${`-${days} days`})`),
+            lte(marketSale.soldOn, pricedOn),
           ),
-        ),
+        );
+    },
 
     findPurchase: findPurchaseWithSales,
 

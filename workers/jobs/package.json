@@ -9,6 +9,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@poniglif/core": "^0.0.0",
     "@poniglif/db": "^0.0.0",
     "@poniglif/logging": "^0.0.0",
     "@poniglif/providers": "^0.0.0",

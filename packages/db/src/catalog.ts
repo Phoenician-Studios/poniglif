@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { inList } from "./in-list";
 import type { Database } from "./index";
 import { card, cardSet, printing } from "./schema";
 
@@ -121,10 +122,6 @@ export const listPrintingsOfCard = (
     .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
     .where(eq(printing.cardNumber, cardNumber))
     .orderBy(...printingOrder);
-
-/** One JSON value, because D1 takes at most 100 values per statement. */
-export const inList = (values: string[]) =>
-  sql`(select value from json_each(${JSON.stringify(values)}))`;
 
 /** Every English printing with one of these exact card numbers. */
 export const listPrintingsWithNumbers = (

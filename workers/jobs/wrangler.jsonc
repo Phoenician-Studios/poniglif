@@ -17,7 +17,10 @@
   },
   "upload_source_maps": true,
   // When each job starts is in src/jobs.ts. A test checks that both agree.
-  "triggers": { "crons": [] },
+  "triggers": { "crons": ["15 6 * * *"] },
+  // "sample" makes up sales for the made-up cards. "compsapi" gets real ones and
+  // needs the keys and plans in the README.
+  "vars": { "SALES_SOURCE": "sample" },
   // The web app's config applies the migrations.
   "d1_databases": [{ "binding": "DB", "database_name": "one-piece-local" }],
   "queues": {
@@ -38,6 +41,7 @@
   // finds them by name.
   "env": {
     "staging": {
+      "vars": { "SALES_SOURCE": "sample" },
       "d1_databases": [
         { "binding": "DB", "database_name": "one-piece-staging" },
       ],
@@ -56,6 +60,7 @@
       },
     },
     "production": {
+      "vars": { "SALES_SOURCE": "sample" },
       "d1_databases": [
         { "binding": "DB", "database_name": "one-piece-production" },
       ],

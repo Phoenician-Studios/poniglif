@@ -6,7 +6,6 @@ import {
   type RealizedProfit,
   type Sale,
   type UnrealizedProfit,
-  addDays,
   holdingOf,
   priceOn,
   realizedProfitOf,
@@ -53,10 +52,10 @@ export const getCollectionDetails = async (
   const today = toPlainDate(now);
   const [owned, sales, disposals] = await Promise.all([
     collection.listOwnedPrintings(),
-    collection.listMarketSalesOfOwned(addDays(today, -PRICE_DAYS), today),
+    collection.listMarketSalesOfOwned(today, PRICE_DAYS),
     collection.listDisposals(),
   ]);
-  const salesOf = new Map<string, Sale[]>();
+  const salesOf = new Map<string, (Sale & { pricedOn: string })[]>();
   for (const sale of sales) {
     const known = salesOf.get(sale.printingId);
     if (known) known.push(sale);
@@ -64,7 +63,8 @@ export const getCollectionDetails = async (
   }
 
   const holdings = owned.map(({ printing, purchases }): HoldingDetails => {
-    const price = priceOn(salesOf.get(printing.id) ?? [], today);
+    const recent = salesOf.get(printing.id) ?? [];
+    const price = priceOn(recent, recent[0]?.pricedOn ?? today);
     const priceCents = price?.priceCents ?? null;
     const holding = holdingOf(purchases);
     return {
