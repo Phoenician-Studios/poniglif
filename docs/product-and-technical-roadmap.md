@@ -252,10 +252,13 @@ Two details the tickets didn't settle, and what we built:
 | Only cards in the Leader's colors | Comprehensive Rules |
 | At most 4 copies of a card number, counting alternate art together | Comprehensive Rules |
 | Banned cards, cards limited to 1 copy, and banned pairs | Official restriction list |
-| Standard allows block 2 and higher since April 2026. Extra Regulation has no block limit | Official regulation notices |
+| Standard allows block 2 and higher from April 2026, and block 3 and higher from April 2027. Extra Regulation has no block limit | [Official block number notice](https://en.onepiece-cardgame.com/topics/013.php) |
+| Some cards count as block 4 or are always allowed in Standard, whatever block is printed on them | [Official block number updates](https://en.onepiece-cardgame.com/news/blockicon-card.html) |
 | Cards that change the rules, such as a Leader that bans cards above a certain cost | Card text and official Q&A |
 
-Bandai changes these lists several times a year: one card was banned from October 12, 2026. So restrictions are data with start and end dates, kept in a reviewed file in the repo and loaded on deploy. Updating them needs no code change. We should read the official English rules directly before building this, because these rules were gathered through search results.
+Bandai changes these lists several times a year: one card was banned from October 12, 2026. So restrictions are data with start and end dates, kept in a reviewed file in the repo and loaded on deploy. Updating them needs no code change. We read the official English rules directly on December 26, 2026 (Comprehensive Rules 1.2.2), and they match this table. The app doesn't track the DON!! deck, so it doesn't check it.
+
+The card providers we chose don't supply block numbers. Until the catalog has them, the app says it can't check a card's block instead of calling the deck legal.
 
 **Deck generator (optional)**
 
@@ -399,4 +402,4 @@ Checked in December 2026.
 - Email: [Plunk billing](https://docs.useplunk.com/concepts/billing)
 - Deck rules: [Comprehensive Rules](https://en.onepiece-cardgame.com/pdf/rule_comprehensive.pdf), [restriction list](https://en.onepiece-cardgame.com/rules/restriction/), [October 2026 notice](https://en.onepiece-cardgame.com/news/restriction-261001.html), [regulations and block numbers](https://en.onepiece-cardgame.com/topics/025.php), [OP12 Q&A](https://en.onepiece-cardgame.com/pdf/qa_op12.pdf)
 
-The Plunk and One Piece pages, and the Vercel and Supabase prices, were read through search results rather than opened directly.
+The Plunk pages, the OP12 Q&A, and the Vercel and Supabase prices, were read through search results rather than opened directly.

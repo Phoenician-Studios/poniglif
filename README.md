@@ -142,6 +142,18 @@ To change the tables:
 2. Run `npm run db:generate -- --name what_changed`. It writes a new SQL migration in `packages/db/migrations`. Never edit a migration that's already merged.
 3. Update `packages/db/sample-data.sql` if needed, then run `npm run db:reset`.
 
+### The official deck rules
+
+`packages/db/deck-rules.json` holds what Bandai's official site says about decks: banned cards, limited cards, banned pairs, the block numbers each format allows, and cards with deck rules of their own. `checkDeck` in `packages/core` compares a deck with them. Every deploy loads the file into the database, and so does `npm run db:reset`.
+
+To update it when Bandai changes something:
+
+1. Read the [restriction list](https://en.onepiece-cardgame.com/rules/restriction/), the [block number updates](https://en.onepiece-cardgame.com/news/blockicon-card.html) and the [card list](https://en.onepiece-cardgame.com/cardlist/), for new cards that say "Under the rules of this game" or have block icon X. Only use the official English site.
+2. Add an entry with the day it starts and a link to the notice. It has no effect before that day. When a rule ends, set `endsOn` to its last day instead of removing it.
+3. Set `checkedOn` to today, even if nothing changed. Decks show this date.
+
+Loading the file names every card number that isn't in the catalog. On a deploy that's a warning on the run, and it doesn't stop the deploy.
+
 ## Background jobs
 
 `workers/jobs` is a second worker, for work that no visitor should wait for. It has no address. Cloudflare starts it on a schedule, and the schedule puts messages in a queue. The worker then takes them one at a time.

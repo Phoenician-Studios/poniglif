@@ -320,6 +320,91 @@ export const marketSale = sqliteTable(
   ],
 );
 
+/*
+ * The official deck rules. packages/db/deck-rules.json holds them, and loading
+ * it replaces every row in the next four tables. Card numbers don't point at
+ * the catalog, because a rule can name a card that isn't loaded yet.
+ */
+
+const officialDates = {
+  startsOn: text("starts_on").notNull(),
+  /** The last day it applies. Empty until there's an end. */
+  endsOn: text("ends_on"),
+  source: text("source").notNull(),
+};
+
+/** One row, with the day someone last compared the rules with the official site. */
+export const deckRulesCheck = sqliteTable(
+  "deck_rules_check",
+  { checkedOn: text("checked_on").primaryKey() },
+  (table) => [check("deck_rules_check_checked_on", plainDate(table.checkedOn))],
+);
+
+export const formatRule = sqliteTable(
+  "format_rule",
+  {
+    id: integer("id").primaryKey(),
+    format: text("format", { enum: ["standard", "extra"] }).notNull(),
+    /** Empty means every block. */
+    lowestBlock: integer("lowest_block"),
+    ...officialDates,
+  },
+  (table) => [
+    check("format_rule_starts_on", plainDate(table.startsOn)),
+    check("format_rule_ends_on", plainDate(table.endsOn)),
+  ],
+);
+
+export const cardRestriction = sqliteTable(
+  "card_restriction",
+  {
+    id: integer("id").primaryKey(),
+    kind: text("kind", {
+      enum: ["banned", "limited", "banned-pair"],
+    }).notNull(),
+    cardNumber: text("card_number").notNull(),
+    /** Only for a banned pair. */
+    otherCardNumber: text("other_card_number"),
+    /** Only for a limited card. */
+    copies: integer("copies"),
+    ...officialDates,
+  },
+  (table) => [
+    check("card_restriction_starts_on", plainDate(table.startsOn)),
+    check("card_restriction_ends_on", plainDate(table.endsOn)),
+  ],
+);
+
+/** Cards that change the deck rules, and cards whose block number changed. */
+export const cardDeckRule = sqliteTable(
+  "card_deck_rule",
+  {
+    id: integer("id").primaryKey(),
+    kind: text("kind", {
+      enum: [
+        "any-copies",
+        "block",
+        "every-format",
+        "highest-cost",
+        "only-trait",
+      ],
+    }).notNull(),
+    cardNumber: text("card_number").notNull(),
+    block: integer("block"),
+    cost: integer("cost"),
+    /** With a cost, the type of card it's for. Empty means every type. */
+    cardType: text("card_type", {
+      enum: ["leader", "character", "event", "stage", "don"],
+    }),
+    trait: text("trait"),
+    ...officialDates,
+  },
+  (table) => [
+    check("card_deck_rule_starts_on", plainDate(table.startsOn)),
+    check("card_deck_rule_ends_on", plainDate(table.endsOn)),
+  ],
+);
+
 /** Each time a background job ran. The latest row of each job is kept. */
 export const jobRun = sqliteTable(
   "job_run",
