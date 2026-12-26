@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type CardType, sharesColor } from "./deck";
 import {
+  averageCost,
   copyNameOf,
   costCurve,
   countByColor,
@@ -19,6 +20,11 @@ describe("a deck's numbers", () => {
   it("counts copies, not card numbers", () => {
     expect(countCards([])).toBe(0);
     expect(countCards([entry(4, 1), entry(3, 2)])).toBe(7);
+  });
+
+  it("averages the play cost of every copy that has one", () => {
+    expect(averageCost([entry(3, 1), entry(1, 5), entry(4, null)])).toBe(2);
+    expect(averageCost([entry(4, null)])).toBeNull();
   });
 
   it("counts cards of each play cost from 1 to 10", () => {

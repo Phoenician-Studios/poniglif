@@ -37,32 +37,40 @@ const NumbersBox = ({ title, children }: NumbersBoxProps) => (
 
 type DeckNumbersProps = Pick<Draft, "cards">;
 
-/** How many cards there are of each play cost, color and type. */
-export const DeckNumbers = ({ cards }: DeckNumbersProps) => {
-  const total = countCards(cards);
+/** How many cards there are of each play cost. */
+export const CostCurve = ({ cards }: DeckNumbersProps) => {
   const curve = costCurve(cards);
   const most = Math.max(1, ...curve.map(({ count }) => count));
 
   return (
+    <NumbersBox title="Cards by play cost">
+      <ol className="flex items-end gap-1 min-[69rem]:gap-2.5">
+        {curve.map(({ cost, count }) => (
+          <li key={cost} className="min-w-0 flex-1">
+            <span className="sr-only">
+              Play cost {cost}: {cardsText(count)}
+            </span>
+            <span
+              aria-hidden="true"
+              className="grid text-center text-[15px] leading-tight font-bold"
+            >
+              <CostBar count={count} share={count / most} />
+              <span className="mt-1.5">{cost}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </NumbersBox>
+  );
+};
+
+/** How many cards there are of each play cost, color and type. */
+export const DeckNumbers = ({ cards }: DeckNumbersProps) => {
+  const total = countCards(cards);
+
+  return (
     <>
-      <NumbersBox title="Cards by play cost">
-        <ol className="flex items-end gap-1 min-[69rem]:gap-2.5">
-          {curve.map(({ cost, count }) => (
-            <li key={cost} className="min-w-0 flex-1">
-              <span className="sr-only">
-                Play cost {cost}: {cardsText(count)}
-              </span>
-              <span
-                aria-hidden="true"
-                className="grid text-center text-[15px] leading-tight font-bold"
-              >
-                <CostBar count={count} share={count / most} />
-                <span className="mt-1.5">{cost}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </NumbersBox>
+      <CostCurve cards={cards} />
       <NumbersBox title="Cards by color and type">
         {total === 0 ? (
           <p className="text-ink-muted">Add a card to see the split.</p>

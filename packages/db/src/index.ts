@@ -10,6 +10,8 @@ export {
   type DeckCardSearchResult,
   DECK_CARDS_PER_PAGE,
   findCardTypes,
+  findLeader,
+  listCardsWithColors,
   searchDeckCards,
 } from "./deck-cards";
 // Not decksOf, because collectionOf is the only way to private data.

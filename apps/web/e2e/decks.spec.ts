@@ -53,7 +53,7 @@ test("a collector builds a deck, saves it unfinished and finds it again", async 
   await expect(
     page.getByRole("heading", { name: "No decks yet" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Build a deck" }).click();
+  await page.getByRole("button", { name: "Build by hand" }).click();
   await expect(page).toHaveURL(/\/decks\/[\w-]+$/);
   await expect(status(page)).toContainText("0 of 50");
 

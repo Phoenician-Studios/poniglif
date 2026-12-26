@@ -3,7 +3,7 @@
 import type { DeckContents } from "@poniglif/db";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { deckHref, decksHref } from "../components/decks/hrefs";
+import { deckHref, decksHref, generateHref } from "../components/decks/hrefs";
 import { requireCollector } from "./app-auth";
 import { getDb } from "./db";
 import {
@@ -19,10 +19,11 @@ import { errorsIn } from "./purchase-rules";
  * route, so each one checks who is signed in and what it was sent.
  */
 
-type Refused =
-  { outcome: "invalid"; errors: DeckErrors } | { outcome: "missing" };
+type Invalid = { outcome: "invalid"; errors: DeckErrors };
+type Refused = Invalid | { outcome: "missing" };
 
 export type SaveResult = { outcome: "saved"; savedAt: number } | Refused;
+export type AcceptResult = Invalid;
 export type RenameResult = { outcome: "renamed" } | Refused;
 export type CopyResult =
   { outcome: "copied"; id: string; name: string } | { outcome: "missing" };
@@ -35,6 +36,20 @@ export const createDeck = async (): Promise<void> => {
     leaderNumber: null,
     cards: [],
   });
+  redirect(deckHref(id));
+};
+
+/** Saves a suggested deck and opens it. Only comes back if it's refused. */
+export const acceptDeck = async (
+  contents: DeckContents,
+): Promise<AcceptResult> => {
+  const { collection } = await requireCollector(generateHref);
+  const { data, error } = deckContents.safeParse(contents);
+  if (error) return { outcome: "invalid", errors: errorsIn(error) };
+  const errors = await findCardErrors(getDb(), data);
+  if (errors) return { outcome: "invalid", errors };
+
+  const { id } = await collection.decks.create(data);
   redirect(deckHref(id));
 };
 

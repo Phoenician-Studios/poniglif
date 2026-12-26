@@ -50,6 +50,18 @@ export const countByColor = (entries: Entry[]): ColorCount[] =>
     ),
   })).filter(({ count }) => count > 0);
 
+/** What a card of the deck costs to play on average. Null without any. */
+export const averageCost = (entries: Entry[]): number | null => {
+  const withCost = entries.filter(({ card }) => card.cost !== null);
+  const count = countCards(withCost);
+  if (count === 0) return null;
+  const total = withCost.reduce(
+    (sum, { card, quantity }) => sum + card.cost! * quantity,
+    0,
+  );
+  return total / count;
+};
+
 /** The types that go in the deck itself, beside its Leader. */
 export const MAIN_DECK_TYPES = ["character", "event", "stage"] as const;
 
@@ -68,10 +80,14 @@ export const LONGEST_DECK_NAME = 40;
 
 const COPY_ENDING = " copy";
 
-/** The name of a copy, cut so that it still fits. */
-export const copyNameOf = (name: string): string =>
+/** Cuts a name so that it fits, with room for what comes after it. */
+export const fitDeckName = (name: string, room = 0): string =>
   name
-    .slice(0, LONGEST_DECK_NAME - COPY_ENDING.length)
+    .slice(0, LONGEST_DECK_NAME - room)
     // Half of an emoji can be left at the end.
     .replace(/[\uD800-\uDBFF]$/, "")
-    .trimEnd() + COPY_ENDING;
+    .trimEnd();
+
+/** The name of a copy, cut so that it still fits. */
+export const copyNameOf = (name: string): string =>
+  fitDeckName(name, COPY_ENDING.length) + COPY_ENDING;

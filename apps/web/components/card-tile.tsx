@@ -35,6 +35,19 @@ export const CardCaption = ({
   );
 };
 
+const copiesOf = (quantity: number) =>
+  quantity === 1 ? "1 copy" : `${quantity} copies`;
+
+type QuantityBadgeProps = { quantity: number };
+
+/** How many copies there are, on the corner of a card's picture. */
+export const QuantityBadge = ({ quantity }: QuantityBadgeProps) => (
+  <p className="display absolute -top-2.75 -right-1.5 z-2 grid h-10 min-w-10 rotate-9 place-items-center rounded-full bg-primary px-2 text-[17px] text-white transition-transform duration-400 ease-spring group-hover/tile:scale-120 group-hover/tile:-rotate-8 md:-right-2.25 md:h-11.5 md:min-w-11.5">
+    <span aria-hidden="true">x{quantity}</span>
+    <span className="sr-only">{copiesOf(quantity)}</span>
+  </p>
+);
+
 type CardTileProps = {
   printing: CatalogPrinting;
   /** Copies owned. Hidden when there are none. */
@@ -58,10 +71,9 @@ export const CardTile = ({
   moreLabel,
 }: CardTileProps) => {
   const { cardNumber, name, variant, setName, imageUrl } = printing;
-  const copies = quantity === 1 ? "1 copy" : `${quantity} copies`;
   const label = [
     `${name}, ${cardNumber}, ${variant}`,
-    quantity > 0 && copies,
+    quantity > 0 && copiesOf(quantity),
     price,
     moreLabel,
   ].filter(Boolean);
@@ -81,12 +93,7 @@ export const CardTile = ({
         >
           <CardCaption printing={printing} isHeading />
         </CardPicture>
-        {quantity > 0 && (
-          <p className="display absolute -top-2.75 -right-1.5 z-2 grid h-10 min-w-10 rotate-9 place-items-center rounded-full bg-primary px-2 text-[17px] text-white transition-transform duration-400 ease-spring group-hover/tile:scale-120 group-hover/tile:-rotate-8 md:-right-2.25 md:h-11.5 md:min-w-11.5">
-            <span aria-hidden="true">x{quantity}</span>
-            <span className="sr-only">{copies}</span>
-          </p>
-        )}
+        {quantity > 0 && <QuantityBadge quantity={quantity} />}
         {price && (
           <p className="display mt-3 text-[19px] tabular-nums md:mt-4 md:text-[23px]">
             {price}

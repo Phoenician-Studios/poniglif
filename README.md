@@ -132,6 +132,16 @@ A missing copy costs what the cheapest printing with a Current Price costs. Copi
 - `GET /api/v1/decks/{id}/missing-cards` gives the missing cards of a saved deck and their cost.
 - `GET /api/v1/collection/cards?number=TS01-001,TS01-002` gives the copies owned and the price of up to 100 cards. The builder uses it for cards that didn't come with the page, and again when someone returns to the tab.
 
+### Suggested decks
+
+`/decks/generate` suggests a legal deck for a Leader. A collector picks a play style, and whether it can use only cards they own or others too, up to a budget. Nothing is saved until they press "Save and edit". The choices are in the address, so the same address gives the same deck, as long as the cards, prices, rules and collection stay the same. "Try another" adds a number to it.
+
+There's no AI in it. `packages/core/src/deck-suggestion.ts` fills the deck one copy at a time, each time with the copy that has the most points. Copies get points for a play cost that the style still wants, for being owned, for a trait of the Leader, for their counter, and for a card that's in the deck already. Two tables at the top of that file hold the points and the play costs of each style. Change a number there to change the decks.
+
+It uses the same rule check as the builder, and only gives decks that are `ready`. If there is a legal deck within the choices, it finds one. If not, it says what's missing. A card with a detail that we can't check, such as an unknown block number, is left out. So is a card without a price when there's a budget. A Leader without a price is allowed, and the page says that the total leaves it out.
+
+`GET /api/v1/decks/suggestion?leader=TS01-001&style=fast&budget=60` does the same. Send its `deck` to `POST /api/v1/decks` to save it.
+
 ### Card details
 
 Decks need more about a card than its name: its type, colors, cost, power, counter, attribute, traits, effect and block number. A new card starts with the type `unknown`, and the builder leaves it out until its details are loaded.

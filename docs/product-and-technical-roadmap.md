@@ -262,14 +262,14 @@ The card providers we chose don't supply block numbers. Until the catalog has th
 
 **Deck generator (optional)**
 
-The designs include a generator, but nobody has decided how it should work. The proposal is a simple, explainable one with no AI:
+The generator is simple and explainable, with no AI. We built this proposal on December 26, 2026. The method, the play styles and the wording are still ours to confirm:
 
-1. The collector picks a Leader and, if they like, "only cards I own" or a budget.
+1. The collector picks a Leader and, if they like, "only cards I own" or a budget, and a play style: fast, balanced or late game.
 2. The app scores each legal card on shared traits with the Leader, cost curve, counter value and copies owned.
 3. It fills 50 slots, checks the result with the same rules as the builder, and says why each card was chosen.
 4. If it can't make a legal deck, it says what's missing.
 
-It would make a legal and sensible starting point, not a tournament-winning list. It's the last of the deck tickets and the first to drop.
+It makes a legal and sensible starting point, not a tournament-winning list.
 
 ## 8. Security and privacy
 
@@ -391,7 +391,7 @@ These carry the `fast-follow` label in Jira.
 | Do we record a card's condition? | Yes, optional, Near Mint by default. Prices don't use it yet | OP-4 |
 | What date does an imported Purchase get when the file has none? | The import date, marked as assumed | OP-5 |
 | Does a sale's price include shipping? | No. Store shipping separately if the provider gives it | OP-18 |
-| How should the deck generator work, and do we want it? | The simple version in section 7, after the other deck tickets | OP-32 |
+| Are the deck generator's method, play styles and wording right? | Keep the simple version in section 7, which is built, and adjust its points after trying it | OP-32 |
 | Can someone send a real Collectr export? | Needed before import work starts | OP-5 |
 
 ## 15. Sources
