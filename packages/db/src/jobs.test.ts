@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type Database,
+  countRequests,
   finishJobRun,
   jobRun,
   reserveRequest,
@@ -91,5 +92,8 @@ describe("reserving a request to a provider", () => {
     );
 
     expect(answers.filter(Boolean)).toHaveLength(4);
+    const month = "2026-12";
+    expect(await countRequests(db, { provider: "busy", month })).toBe(4);
+    expect(await countRequests(db, { provider: "unused", month })).toBe(0);
   });
 });

@@ -53,10 +53,19 @@ const isOwned = sql`exists (
   where version.card_number = ${card.number} and owned.remaining_quantity > 0
 )`;
 
+type CardsToCheck = {
+  /** Only cards with an English printing from this provider. */
+  provider: string;
+  today: string;
+  /** Cards nobody owns wait until their last check was before this day. */
+  othersBefore: string;
+  limit: number;
+};
+
 /** The cards to check next: ones people own first, then the longest waiting. */
 export const listCardsToCheck = (
   db: Database,
-  { today, limit }: { today: string; limit: number },
+  { provider, today, othersBefore, limit }: CardsToCheck,
 ): Promise<CardToCheck[]> =>
   db
     .select({ number: card.number, checkedOn: salesCheck.checkedOn })
@@ -69,9 +78,13 @@ export const listCardsToCheck = (
           db
             .select({ number: printing.cardNumber })
             .from(printing)
-            .where(isEnglish),
+            .where(and(isEnglish, eq(printing.provider, provider))),
         ),
-        or(isNull(salesCheck.checkedOn), lt(salesCheck.checkedOn, today)),
+        or(
+          isNull(salesCheck.checkedOn),
+          lt(salesCheck.checkedOn, othersBefore),
+          and(lt(salesCheck.checkedOn, today), isOwned),
+        ),
       ),
     )
     .orderBy(
@@ -132,10 +145,10 @@ export const saveReferencePrices = async (
   if (first) await db.batch([first, ...rest]);
 };
 
-/** A card with everything needed to match its sales. */
+/** A card with everything needed to match its sales to one of its printings. */
 export const findCardToMatch = async (
   db: Database,
-  cardNumber: string,
+  { cardNumber, provider }: { cardNumber: string; provider: string },
 ): Promise<MatchableCard | undefined> => {
   const rows = await db
     .select({
@@ -150,7 +163,13 @@ export const findCardToMatch = async (
     .innerJoin(card, eq(card.number, printing.cardNumber))
     .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
     .leftJoin(referencePrice, eq(referencePrice.printingId, printing.id))
-    .where(and(eq(printing.cardNumber, cardNumber), isEnglish))
+    .where(
+      and(
+        eq(printing.cardNumber, cardNumber),
+        eq(printing.provider, provider),
+        isEnglish,
+      ),
+    )
     .orderBy(asc(printing.id));
   const [first] = rows;
   return (

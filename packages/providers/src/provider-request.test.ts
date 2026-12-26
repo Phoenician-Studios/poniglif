@@ -46,6 +46,24 @@ describe("asking a provider", () => {
     expect(options?.redirect).toBe("manual");
   });
 
+  it("says what it is, and can send JSON", async () => {
+    const send = vi.fn<typeof fetch>(async () => Response.json("fine"));
+    const ask = createAskProvider({
+      provider: "example",
+      baseUrl: "https://provider.test",
+      apiKey: KEY,
+      fetch: send,
+    });
+
+    await ask("/v1/lookup", {}, z.string(), { ids: ["one"] });
+
+    const [, options] = send.mock.calls[0]!;
+    const headers = new Headers(options?.headers);
+    expect(options).toMatchObject({ method: "POST", body: '{"ids":["one"]}' });
+    expect(headers.get("content-type")).toBe("application/json");
+    expect(headers.get("user-agent")).toBeTruthy();
+  });
+
   it("says how long to wait at a limit", async () => {
     const { ask } = askWith(
       () =>

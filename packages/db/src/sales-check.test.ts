@@ -101,7 +101,7 @@ beforeEach(async () => {
 });
 
 describe("choosing the cards to check", () => {
-  it("takes owned cards first, then the longest waiting, once a day", async () => {
+  it("takes owned cards first, then the longest waiting", async () => {
     const { id } = await collectionOf(db, "ana").addPurchase({
       printingId: "three",
       quantity: 1,
@@ -114,17 +114,30 @@ describe("choosing the cards to check", () => {
       { cardNumber: "TS01-003", checkedOn: "2026-12-23" },
     ]);
 
+    const list = (changes = {}) =>
+      listCardsToCheck(db, {
+        provider: "test",
+        today,
+        othersBefore: "2026-12-21",
+        limit: 10,
+        ...changes,
+      });
+
     // The fourth card has no English printing.
-    expect(await listCardsToCheck(db, { today, limit: 10 })).toEqual([
+    expect(await list()).toEqual([
       { number: "TS01-003", checkedOn: "2026-12-23" },
       { number: "TS01-002", checkedOn: null },
       { number: "TS01-001", checkedOn: "2026-12-20" },
     ]);
-    expect(await listCardsToCheck(db, { today, limit: 1 })).toHaveLength(1);
+    expect(await list({ limit: 1 })).toHaveLength(1);
+    expect(await list({ provider: "another" })).toEqual([]);
 
     await save({ cardNumber: "TS01-003" });
-    const left = await listCardsToCheck(db, { today, limit: 10 });
-    expect(left.map(({ number }) => number)).toEqual(["TS01-002", "TS01-001"]);
+    const numbers = async (changes = {}) =>
+      (await list(changes)).map(({ number }) => number);
+    expect(await numbers()).toEqual(["TS01-002", "TS01-001"]);
+    // Nobody owns the first card, so it can wait longer.
+    expect(await numbers({ othersBefore: "2026-12-20" })).toEqual(["TS01-002"]);
     await collectionOf(db, "ana").deletePurchase(id);
   });
 });
@@ -158,7 +171,9 @@ describe("reference prices", () => {
       "2026-12-10",
     );
     expect(await list()).toEqual([]);
-    expect(await findCardToMatch(db, "TS01-001")).toEqual({
+    expect(
+      await findCardToMatch(db, { cardNumber: "TS01-001", provider: "test" }),
+    ).toEqual({
       number: "TS01-001",
       name: "Card TS01-001",
       printings: [
