@@ -1,0 +1,39 @@
+name: Check the nightly jobs
+
+# After the last job. GitHub can start it late, and turns schedules off when the
+# repository has had no activity for 60 days.
+on:
+  schedule:
+    - cron: "23 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-jobs
+
+jobs:
+  staging:
+    name: Test site
+    if: vars.STAGING_HOSTNAME != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: staging
+      deployment: false
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Open an issue if a job failed or is late
+        run: node scripts/check-jobs.mjs one-piece-staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUE_ASSIGNEE: orkunozekin
+          DEPLOY_JOBS: ${{ vars.DEPLOY_JOBS }}
