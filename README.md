@@ -154,6 +154,23 @@ To update it when Bandai changes something:
 
 Loading the file names every card number that isn't in the catalog. On a deploy that's a warning on the run, and it doesn't stop the deploy.
 
+## Background jobs
+
+`workers/jobs` is a second worker, for work that no visitor should wait for. It has no address. Cloudflare starts it on a schedule, and the schedule puts messages in a queue. The worker then takes them one at a time.
+
+- A message is `{ "job": "a-name", ... }`. `src/jobs.ts` lists the jobs by name, and what starts at what time (UTC). The same times go in `wrangler.jsonc`.
+- If a job throws, its message is tried again later, up to 8 times. It waits as long as a provider asks, or 30 seconds at first and then twice as long each time. After the last try, `giveUp` runs and the message moves to the dead-letter queue.
+- Cloudflare can deliver a message twice, so doing the same one again must be harmless.
+- `startJobRun` and `finishJobRun` in `packages/db` record each run in the `job_run` table, with the error's type but never its message.
+
+To run it on your machine, use `npm run jobs`. It shares the database of `npm run dev`, and has its own local queue. Start a schedule by opening `http://localhost:8788/__scheduled?cron=`, followed by its time.
+
+### Data providers
+
+Cards and sales come from outside providers. `packages/providers` holds one interface for each, `CatalogSource` and `SalesSource`, so a provider can be replaced without touching the jobs. `createAskProvider` sends the requests, checks the shape of the answers and turns a "too many requests" answer into an error that says how long to wait. Its errors never repeat an answer or a key.
+
+`reserveRequest` in `packages/db` counts a request before it's sent, and says no once a provider's limit for the month is reached.
+
 ## The test site
 
 Merging to `main` updates the database and deploys the private test site. `.github/workflows/deploy.yml` does it, then checks that someone outside the team can't open the site. Changes to docs or tests alone don't deploy. To deploy without a merge, run the "Deploy the test site" workflow on `main`.
@@ -163,6 +180,7 @@ The private infrastructure repository creates everything the deploy needs, so no
 - the database, and the team sign-in in front of the site
 - this repository's `staging` environment, which only `main` can use, with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets
 - the `STAGING_HOSTNAME` variable, which holds the site's address. Without it, every deploy is skipped.
+- the `DEPLOY_JOBS` variable. The background jobs are deployed only when it's `true`.
 
 The test site's database already has the sample data. Deploys never add or reset it.
 
@@ -170,7 +188,7 @@ The test site's database already has the sample data. Deploys never add or reset
 
 In Cloudflare, open the `poniglif-web-staging` worker and then its logs. Each request has a line with its time, page, status and request id. Errors have the same page and request id, with their type and where in the code they happened.
 
-Emails, keys, error messages and everything after `?` in an address are left out, because they can hold private details. `apps/web/server/request-log.ts` does this for everything written to the console. It can't recognize a password inside plain text, so never log one. Cloudflare also adds the page's address to each line, without the part after `?`, so never put a secret in the path of an address.
+Emails, keys, error messages and everything after `?` in an address are left out, because they can hold private details. `packages/logging` does this for everything written to the console. It can't recognize a password inside plain text, so never log one. Cloudflare also adds the page's address to each line, without the part after `?`, so never put a secret in the path of an address.
 
 ## Check your work
 
