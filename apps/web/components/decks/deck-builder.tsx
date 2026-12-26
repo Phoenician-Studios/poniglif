@@ -1,9 +1,16 @@
 "use client";
 
-import { needsOf, summarizeNeeds } from "@poniglif/core";
+import {
+  type DeckRules,
+  allowsAnyCopies,
+  checkDeck,
+  needsOf,
+  summarizeNeeds,
+} from "@poniglif/core";
 import type { CatalogCard, DeckContents, SavedDeck } from "@poniglif/db";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import type { NumberedStock } from "../../server/card-stock";
 import type { SaveResult } from "../../server/deck-actions";
 import { useIsReady } from "../account/use-is-ready";
@@ -15,10 +22,12 @@ import { DeckNote } from "./deck-note";
 import { DeckNumbers } from "./deck-numbers";
 import { DeckStatus } from "./deck-status";
 import type { Draft } from "./draft-store";
+import { flagsFor } from "./flags";
 import { PencilIcon } from "./icons";
 import { LeaderSheet } from "./leader-sheet";
 import { MissingCards } from "./missing-cards";
 import { OwnedSummary } from "./owned-summary";
+import { PairSheet } from "./pair-sheet";
 import { RenameDeck } from "./rename-deck";
 import { useCardStock } from "./use-card-stock";
 import { contentsOf, useDeckDraft, useKeptDraft } from "./use-deck-draft";
@@ -43,6 +52,10 @@ type DeckBuilderProps = {
   deck: SavedDeck;
   /** What the collector has of the cards in the saved deck. */
   stock: NumberedStock[];
+  /** Undefined when nobody has loaded them. */
+  rules: DeckRules | undefined;
+  /** The day the rules are for, such as "2026-12-24". */
+  today: string;
   save: (contents: DeckContents) => Promise<SaveResult>;
 };
 
@@ -50,16 +63,22 @@ type DeckBuilderProps = {
 export const DeckBuilder = ({
   deck,
   stock: savedStock,
+  rules,
+  today,
   save,
 }: DeckBuilderProps) => {
-  const builder = useDeckDraft(deck);
+  const builder = useDeckDraft(deck, {
+    allowsAnyCopies: (card) => allowsAnyCopies(card, rules, today),
+  });
   useKeptDraft(deck.id, builder);
   const { draft, total, note, say } = builder;
   const [pane, setPane] = useState<Pane>("deck");
   const [sheet, setSheet] = useState<"rename" | "leader">();
+  const [pair, setPair] = useState<CatalogCard[]>();
   const [isSaving, startSaving] = useTransition();
   const isReady = useIsReady();
   const deckCards = useRef<HTMLElement>(null);
+  const addCards = useRef<HTMLDivElement>(null);
   const stock = useCardStock(savedStock);
   const needs = summarizeNeeds(needsOf(draft, stock.stockOf));
   const { ask } = stock;
@@ -69,6 +88,7 @@ export const DeckBuilder = ({
   // Unsaved changes can have cards that didn't come with the page.
   useEffect(() => ask(numbers.split(",").filter(Boolean)), [ask, numbers]);
   const closeSheet = () => setSheet(undefined);
+  const check = checkDeck(draft, rules, today);
 
   /** For after a press that removes the button that was pressed. */
   const keepFocus = () => {
@@ -99,6 +119,19 @@ export const DeckBuilder = ({
       say(done);
     } catch {
       say("Your browser didn’t allow copying.");
+    }
+  };
+
+  /** The other one comes out. A deck can't be without a Leader, so pick one. */
+  const keepOneOf = (cards: CatalogCard[], kept: CatalogCard) => {
+    // The pop-up has to be gone before anything else can take the focus.
+    flushSync(() => setPair(undefined));
+    const other = cards.find(({ number }) => number !== kept.number);
+    if (!other) return;
+    if (other.number === draft.leader?.number) setSheet("leader");
+    else {
+      builder.keepOnly(other, 0);
+      keepFocus();
     }
   };
 
@@ -187,9 +220,23 @@ export const DeckBuilder = ({
               draft={draft}
               total={total}
               hasChanges={builder.hasChanges}
-              onTakeAll={(card) => {
-                builder.takeAll(card);
-                keepFocus();
+              isReady={isReady}
+              check={check}
+              rules={rules}
+              today={today}
+              onPickFormat={builder.pickFormat}
+              fixes={{
+                addCards: () => {
+                  // Phones have to show the field before it can take the focus.
+                  flushSync(() => setPane("add"));
+                  addCards.current?.querySelector("input")?.focus();
+                },
+                pickLeader: () => setSheet("leader"),
+                keepOnly: (card, quantity) => {
+                  builder.keepOnly(card, quantity);
+                  keepFocus();
+                },
+                choose: setPair,
               }}
               onTakeMisfits={() => {
                 builder.takeMisfits();
@@ -203,12 +250,14 @@ export const DeckBuilder = ({
               ref={deckCards}
               draft={draft}
               stockOf={stock.stockOf}
+              flags={flagsFor(check.problems)}
               onPickLeader={() => setSheet("leader")}
               onLess={takeOne}
               onMore={builder.addOne}
             />
           </div>
           <div
+            ref={addCards}
             className={`grid min-w-0 animate-rise grid-cols-[minmax(0,1fr)] gap-5.5 rounded-box bg-surface px-5 py-6 md:px-6 min-[69rem]:px-8 ${pane === "deck" ? "max-md:hidden" : ""}`}
           >
             <div
@@ -273,6 +322,13 @@ export const DeckBuilder = ({
             builder.rename(name);
             return undefined;
           }}
+        />
+      )}
+      {pair && (
+        <PairSheet
+          pair={pair}
+          onKeep={(card) => keepOneOf(pair, card)}
+          onClose={() => setPair(undefined)}
         />
       )}
       {sheet === "leader" && (

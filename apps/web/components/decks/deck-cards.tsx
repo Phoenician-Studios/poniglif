@@ -4,10 +4,10 @@ import { type CardStock, MAIN_DECK_TYPES, countCards } from "@poniglif/core";
 import type { CatalogCard } from "@poniglif/db";
 import type { ReactNode, Ref } from "react";
 import { TextButton } from "../account/text-link";
-import { CardLine, MiniPicture, QuantityStepper } from "./card-line";
+import { CardLine, Flag, MiniPicture, QuantityStepper } from "./card-line";
 import type { Draft } from "./draft-store";
+import { type Flags } from "./flags";
 import { ownedText } from "./stock-wording";
-import { fits } from "./use-deck-draft";
 import { TYPE_NAMES, colorsText } from "./wording";
 
 type DeckCardsProps = {
@@ -15,6 +15,8 @@ type DeckCardsProps = {
   ref: Ref<HTMLElement>;
   draft: Draft;
   stockOf: (cardNumber: string) => CardStock | undefined;
+  /** What to mark cards with, by card number. */
+  flags: Flags;
   onPickLeader: () => void;
   onLess: (card: CatalogCard) => void;
   onMore: (card: CatalogCard) => void;
@@ -25,6 +27,7 @@ export const DeckCards = ({
   ref,
   draft: { leader, cards },
   stockOf,
+  flags,
   onPickLeader,
   onLess,
   onMore,
@@ -44,6 +47,7 @@ export const DeckCards = ({
       <LeaderLine
         leader={leader}
         about={leader ? aboutOf(leader, 1) : undefined}
+        flag={leader && flags.get(leader.number)}
       >
         <TextButton onClick={onPickLeader}>
           {leader ? "Change" : "Pick a Leader"}
@@ -75,7 +79,7 @@ export const DeckCards = ({
                   <CardLine
                     card={card}
                     about={aboutOf(card, quantity)}
-                    flag={fits(card, leader) ? undefined : "Doesn’t fit"}
+                    flag={flags.get(card.number)}
                   >
                     <QuantityStepper
                       card={card}
@@ -97,10 +101,11 @@ export const DeckCards = ({
 type LeaderLineProps = {
   leader: CatalogCard | null;
   about?: string;
+  flag?: string | null;
   children: ReactNode;
 };
 
-const LeaderLine = ({ leader, about, children }: LeaderLineProps) => (
+const LeaderLine = ({ leader, about, flag, children }: LeaderLineProps) => (
   <div className="flex items-center gap-3.5">
     <MiniPicture imageUrl={leader?.imageUrl ?? null} />
     <div className="min-w-0 flex-1">
@@ -112,6 +117,7 @@ const LeaderLine = ({ leader, about, children }: LeaderLineProps) => (
           <p className="font-extrabold wrap-anywhere">{leader.name}</p>
           <p className="text-sm">{leader.number}</p>
           {about && <p className="text-sm text-ink-muted">{about}</p>}
+          {flag && <Flag>{flag}</Flag>}
         </>
       ) : (
         <p className="font-extrabold">No Leader yet</p>

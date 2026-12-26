@@ -112,13 +112,14 @@ The order and the page are in the address, so they survive a reload and work wit
 
 ## Decks
 
-A collector builds a deck at `/decks`: a Leader and up to 50 cards. Decks are saved by card number, because any printing of a card can be played. They can be saved unfinished, and they can break the game's rules. The builder stops at 4 copies of a card and marks the ones that don't share a color with the Leader, but the server only refuses more than 50 cards, unknown cards, and cards of a type that can't go there.
+A collector builds a deck at `/decks`: a Leader and up to 50 cards. Decks are saved by card number, because any printing of a card can be played. They can be saved unfinished, and they can break the game's rules. The builder checks the deck against [the official rules](#the-official-deck-rules) after every change, lists everything that's wrong with a button to fix it, and stops at 4 copies unless the card allows more. The server only refuses more than 50 cards, unknown cards, and cards of a type that can't go there.
 
 Changes count once the collector presses "Save deck". Until then the browser keeps them, so a reload or the back button doesn't lose them. If the deck was saved somewhere else in the meantime, the kept changes are dropped.
 
 - `packages/core/src/deck.ts` has the types that everything about decks shares, and `deck-summary.ts` counts cards by play cost, color and type.
 - `collection.decks` reads and changes the signed-in collector's decks, and no one else's.
 - `/api/v1/decks` does everything the pages do. `PUT /api/v1/decks/{id}` replaces the whole deck, `PATCH` only renames it, and `POST /api/v1/decks/{id}/copies` copies it.
+- `GET /api/v1/decks/{id}/check` compares a saved deck with the official rules. `verdict` is `ready`, `draft`, `not-legal`, or `unchecked` when nothing is wrong but a detail is missing, such as a block number. Only `ready` means that a deck can be played.
 - `/api/v1/cards` finds cards for a deck, one per card number. `/api/v1/printings` lists every printing instead. With `owned=true`, `/api/v1/cards` only finds cards that the signed-in collector owns.
 
 ### Owned and missing cards
@@ -180,6 +181,8 @@ To update it when Bandai changes something:
 1. Read the [restriction list](https://en.onepiece-cardgame.com/rules/restriction/), the [block number updates](https://en.onepiece-cardgame.com/news/blockicon-card.html) and the [card list](https://en.onepiece-cardgame.com/cardlist/), for new cards that say "Under the rules of this game" or have block icon X. Only use the official English site.
 2. Add an entry with the day it starts and a link to the notice. It has no effect before that day. When a rule ends, set `endsOn` to its last day instead of removing it.
 3. Set `checkedOn` to today, even if nothing changed. Decks show this date.
+
+`npm run db:reset` also adds a few made-up rules for the sample cards, from `sample-data.sql`, so that you can see what a banned card looks like.
 
 Loading the file names every card number that isn't in the catalog. On a deploy that's a warning on the run, and it doesn't stop the deploy.
 

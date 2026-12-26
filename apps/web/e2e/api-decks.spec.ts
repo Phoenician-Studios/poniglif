@@ -22,6 +22,7 @@ test("the decks API needs a signed-in collector", async ({ request }) => {
     await request.put(SAMPLE, { data: contents }),
     await request.patch(SAMPLE, { data: { name: "Mine" } }),
     await request.post(`${SAMPLE}/copies`),
+    await request.get(`${SAMPLE}/check`),
     await request.delete(SAMPLE),
   ]) {
     expect(response.status()).toBe(401);
@@ -48,6 +49,21 @@ test("a collector's decks through the API", async ({ page }) => {
   const address = `${DECKS}/${deck.id}`;
   expect(await (await request.get(address)).json()).toEqual(deck);
   expect(await (await request.get(DECKS)).json()).toEqual({ decks: [deck] });
+
+  const check = await request.get(`${address}/check`);
+  expect(await check.json()).toEqual({
+    format: "standard",
+    verdict: "draft",
+    problems: [
+      expect.objectContaining({
+        kind: "deck-size",
+        title: "Add 44 more cards",
+        cardNumbers: [],
+      }),
+    ],
+    unchecked: [],
+    rulesCheckedOn: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+  });
 
   const saved = await request.put(address, {
     data: { ...contents, leaderNumber: null, cards: [] },
@@ -79,6 +95,7 @@ test("a collector's decks through the API", async ({ page }) => {
     someoneElses: await request.get(SAMPLE),
     saveSomeoneElses: await request.put(SAMPLE, { data: contents }),
     renameSomeoneElses: await request.patch(SAMPLE, { data: { name: "A" } }),
+    checkSomeoneElses: await request.get(`${SAMPLE}/check`),
     copySomeoneElses: await request.post(`${SAMPLE}/copies`),
     deleteSomeoneElses: await request.delete(SAMPLE),
     deleted: await request.delete(address),
@@ -93,6 +110,7 @@ test("a collector's decks through the API", async ({ page }) => {
     someoneElses: 404,
     saveSomeoneElses: 404,
     renameSomeoneElses: 404,
+    checkSomeoneElses: 404,
     copySomeoneElses: 404,
     deleteSomeoneElses: 404,
     deleted: 204,

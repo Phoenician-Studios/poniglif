@@ -26,6 +26,15 @@ export const MiniPicture = ({ imageUrl }: MiniPictureProps) => {
   );
 };
 
+type FlagProps = { children: string };
+
+/** Marks a card that needs fixing. */
+export const Flag = ({ children }: FlagProps) => (
+  <p className="mt-1.25 inline-flex min-h-6.5 items-center rounded-full bg-problem px-2.5 text-sm font-extrabold whitespace-nowrap">
+    {children}
+  </p>
+);
+
 type CardLineProps = {
   card: CatalogCard;
   /** Such as why it doesn't fit. */
@@ -52,11 +61,7 @@ export const CardLine = ({ card, flag, about, children }: CardLineProps) => (
         )}
       </p>
       {about && <p className="text-[15px] text-ink-muted">{about}</p>}
-      {flag && (
-        <p className="mt-1.25 inline-flex min-h-6.5 items-center rounded-full bg-problem px-2.5 text-sm font-extrabold whitespace-nowrap">
-          {flag}
-        </p>
-      )}
+      {flag && <Flag>{flag}</Flag>}
     </div>
     {children}
   </div>

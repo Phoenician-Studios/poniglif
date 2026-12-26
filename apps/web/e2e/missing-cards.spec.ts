@@ -101,6 +101,20 @@ test("changing the deck changes what's missing", async ({ page }) => {
   await expect(addCards(page)).toContainText("include cards you don’t own");
 });
 
+test("the button that fixes a short deck leaves the missing cards", async ({
+  page,
+}) => {
+  await signUp(page);
+  await openDeck(page);
+  await show(page, /^Missing \(9\)$/);
+  // Phones have the button on their other half.
+  const deckHalf = page.getByRole("button", { name: /^Deck \(/ });
+  if (await deckHalf.isVisible()) await deckHalf.click();
+  await status(page).getByRole("button", { name: "Add 42 more cards" }).click();
+  await expect(addCards(page).getByLabel("Card name or number")).toBeFocused();
+  await expect(missingCards(page)).toHaveCount(0);
+});
+
 test("cards from unsaved changes are looked up too", async ({ page }) => {
   await signUp(page);
   await buy(page, "moss-regular", 2);

@@ -15,7 +15,7 @@ import { useCardSearch } from "./use-card-search";
 import { TYPE_NAMES, cardsText, colorsText } from "./wording";
 
 const PILL =
-  "min-h-11 flex-auto rounded-full border-2 border-ink px-2 text-[15px] font-bold whitespace-nowrap aria-pressed:bg-ink aria-pressed:text-white max-[345px]:px-0.5 max-[345px]:text-[13px] md:text-sm min-[69rem]:flex-none min-[69rem]:px-4 min-[69rem]:text-[15px]";
+  "min-h-11 flex-auto rounded-full border-2 border-ink px-2 text-[15px] font-bold whitespace-nowrap aria-pressed:bg-ink aria-pressed:text-white max-[345px]:px-0.5 max-[345px]:text-[13px] md:px-1 md:text-sm min-[69rem]:flex-none min-[69rem]:px-4 min-[69rem]:text-[15px]";
 
 type AddCardsProps = {
   leader: CatalogCard | null;
