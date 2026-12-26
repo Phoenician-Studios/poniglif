@@ -35,8 +35,9 @@ let dispose: () => Promise<void>;
 
 const run = (sql: string, name = "SOURCE") => env[name]!.prepare(sql).all();
 const rowsOf = async (table: string, name = "SOURCE") =>
-  (await env[name]!.prepare(`select * from "${table}" order by 1, 2`).all())
-    .results;
+  (await env[name]!.prepare(`select * from "${table}"`).all()).results.sort(
+    (a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1),
+  );
 
 const restore = (...args: string[]) =>
   new Promise<{ ok: boolean; output: string }>((resolve) =>
