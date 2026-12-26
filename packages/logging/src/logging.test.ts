@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { logSafely, withRequestLog } from "./request-log";
+import { logSafely, withRequestLog } from "./index";
 
 type Entry = Record<string, unknown>;
 
@@ -84,7 +84,7 @@ describe("errors", () => {
       errors: [{ type: "TypeError" }],
     });
     expect(error?.time).toEqual(expect.any(String));
-    expect(JSON.stringify(error)).toContain("request-log.test.ts");
+    expect(JSON.stringify(error)).toContain("logging.test.ts");
     expect(request).toMatchObject({ requestId: "ray-2", status: 500 });
   });
 

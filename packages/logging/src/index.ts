@@ -2,13 +2,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 type Level = "info" | "warn" | "error";
 type Entry = Record<string, unknown>;
-type WriteEntry = (level: Level, entry: Entry) => void;
+export type WriteEntry = (level: Level, entry: Entry) => void;
 
 type Handler<Env, Context> = {
   fetch: (request: Request, env: Env, context: Context) => Promise<Response>;
 };
-
-type CurrentRequest = { requestId: string; method: string; page: string };
 
 const LEVELS = {
   debug: "info",
@@ -23,7 +21,7 @@ const EMAIL = /[^\s@"'<>(),;:/]+@[^\s@"'<>(),;:/]+/g;
 const LONG_WORD = /[\w-]{20,}/g;
 const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
-const currentRequest = new AsyncLocalStorage<CurrentRequest>();
+const currentDetails = new AsyncLocalStorage<Entry>();
 
 /** Keys and tokens are long and mix in digits. Ids and readable names stay. */
 const looksSecret = (word: string): boolean =>
@@ -109,11 +107,17 @@ export const logSafely = (target: Console): WriteEntry => {
 
   for (const [method, level] of Object.entries(LEVELS)) {
     target[method as keyof typeof LEVELS] = (...values: unknown[]) =>
-      writeEntry(level, { ...currentRequest.getStore(), ...describe(values) });
+      writeEntry(level, { ...currentDetails.getStore(), ...describe(values) });
   }
 
   return writeEntry;
 };
+
+/** Marks everything logged during some work, such as with the job's name. */
+export const withLogDetails = <Result>(
+  details: Entry,
+  work: () => Result,
+): Result => currentDetails.run(details, work);
 
 /** Logs each request, and marks everything logged during it with its page. */
 export const withRequestLog = <Env, Context>(
@@ -121,13 +125,13 @@ export const withRequestLog = <Env, Context>(
   writeEntry: WriteEntry,
 ): Handler<Env, Context> => ({
   fetch: (request, env, context) => {
-    const details: CurrentRequest = {
+    const details = {
       requestId: request.headers.get("cf-ray") ?? crypto.randomUUID(),
       method: request.method,
       page: pageOf(request),
     };
 
-    return currentRequest.run(details, async () => {
+    return withLogDetails(details, async () => {
       const startedAt = Date.now();
       const response = await handler
         .fetch(request, env, context)

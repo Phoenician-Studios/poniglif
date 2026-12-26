@@ -13,7 +13,9 @@ export {
 } from "./deck-cards";
 // Not decksOf, because collectionOf is the only way to private data.
 export type { DeckContents, SavedDeck } from "./decks";
+export * from "./jobs";
 export * from "./market-sales";
+export * from "./provider-usage";
 export * from "./schema";
 
 /** Wraps a Cloudflare D1 binding in typed queries. */

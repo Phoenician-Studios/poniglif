@@ -11,8 +11,9 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @poniglif/web",
-    "build": "npm run build --workspace @poniglif/web",
+    "build": "npm run build --workspaces --if-present",
     "preview": "npm run preview --workspace @poniglif/web",
+    "jobs": "npm run dev --workspace @poniglif/jobs",
     "db:generate": "npm run generate --workspace @poniglif/db --",
     "db:reset": "npm run reset --workspace @poniglif/db",
     "check": "npm run check:static && npm run build && npm run test:e2e",
