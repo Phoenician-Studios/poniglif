@@ -1,6 +1,6 @@
 # One Piece: Product and Technical Roadmap
 
-Status: proposed, for team review. Written December 24, 2026, and updated later that day with what's been decided and built since.
+Status: proposed, for team review. Written December 24, 2026, and last updated December 26, 2026 with what's been decided and built since.
 
 This plan covers stage one: everything needed to reach a private test in late March 2027, and the fast-follow work right after it. Work items are the `OP-` tickets in Jira, and Jira stays the place where ticket status lives. The designs were chosen on December 24, 2026, and are on the One Piece Designs page in the team's Confluence space.
 
@@ -15,7 +15,7 @@ We're building a free website, for phones and computers, where a collector of En
 
 It will be one TypeScript codebase running on Cloudflare: a Next.js site, a separate worker for daily jobs, a D1 database and R2 file storage. Sign-in is Google plus email and password, using Better Auth with our own database.
 
-Running it should cost about $5 a month, plus up to $100 a month for card and sales data. The biggest unknown is the data, not the technology: we don't yet have a provider that has shown it can match sales to the right parallel and that allows us to display them (OP-24).
+Running it should cost about $5 a month, plus about $37 a month for card and sales data to start, capped at $100. The data comes from two providers chosen in OP-24: CompsAPI for eBay sales, and TCGPriceAPI for the card list, images and a reference price. The data is still the biggest unknown. We have to match each sale to the right parallel ourselves, and neither provider has confirmed in writing that we may show its data.
 
 ## 2. Scope
 
@@ -49,6 +49,7 @@ Running it should cost about $5 a month, plus up to $100 a month for card and sa
 | Deck building (OP-1) | In scope, as a fast-follow once the private test starts |
 | Language and condition | English, raw cards only. Each Printing still stores a language |
 | Data budget | At most $100 a month during the private test |
+| Card and sales data (OP-24) | CompsAPI for eBay sales. TCGPriceAPI for the card list, images and a reference price |
 
 ## 3. Tech stack
 
@@ -109,8 +110,8 @@ The Vercel and Supabase prices come from third-party pages, so check them before
 | Queues and Cron Triggers | $0 | First million queue operations included |
 | Cloudflare Access | $0 | Free for up to 50 people |
 | Email | $0 | Plunk's free tier is 1,000 emails a month, with a Plunk footer. After that, about $1 per 1,000 |
-| Card and sales data | $0 to $100 | Capped. Depends on OP-24 |
-| **Total** | **$5 to $105** | Plus a domain name, billed yearly |
+| Card and sales data | $37 to $87 | CompsAPI at $29 or $79, plus TCGPriceAPI at $7.99. Capped at $100. No plan is bought yet |
+| **Total** | **$42 to $92** | Plus a domain name, billed yearly |
 
 The free Workers plan won't do. It allows 10 ms of processing per request, which is too little for safe password hashing. We'll also set a Workers spending alert.
 
@@ -214,8 +215,8 @@ The rule, from OP-6: take sales from the last 30 days, find the median, drop sal
 The daily job:
 
 1. Check the month's spend. Stop if the next request could pass $100.
-2. Ask the provider for new sales, in small batches through a queue.
-3. Drop graded cards, Japanese cards and lots. Match the rest to exactly one Printing, or set them aside.
+2. Ask CompsAPI for new sales by card number, in small batches through a queue. Cards in people's collections are checked daily, and the rest weekly.
+3. Drop graded cards, Japanese cards and lots. Match the rest to exactly one Printing by title and price, using TCGPriceAPI's reference price, or set them aside.
 4. Work out prices again for every Printing with a sale in the window or one that just left it. A price can change on a day with no new sales, because old ones expire.
 5. Record the run. If it fails, keep yesterday's prices with their date and tell the team.
 
@@ -283,7 +284,7 @@ It would make a legal and sensible starting point, not a tournament-winning list
 
 | | Local | Test site (staging) | Production |
 | --- | --- | --- | --- |
-| Data | Made-up, on the developer's machine | Made-up now, a trial provider later | Real |
+| Data | Made-up, on the developer's machine | Made-up now, the chosen providers later | Real |
 | Updated by | The developer | Every merge to `main` | A person approving a release |
 | Who can open it | The developer | The team and invited testers, through Cloudflare Access | Invited testers through Access, until public launch |
 
@@ -323,13 +324,15 @@ Each has its own worker, database, buckets, queues and secrets. The test site is
 
 These dates work back from a private test in late March 2027. They're a proposal and don't account for how many hours each person has.
 
-**Where we are on December 24, 2026.** The build is ahead of these dates, which haven't been moved.
+**Where we are on December 26, 2026.** The build is ahead of these dates, which haven't been moved.
 
-- **Phase 0:** OP-25 is done. OP-35 still needs Google sign-in and a verified email domain. OP-24 and OP-26 haven't started.
+- **Phase 0:** OP-25 is done, and OP-35 is nearly done. OP-24 has chosen the providers and is waiting for their written permission. Bandai hasn't been asked yet (OP-26).
 - **Phase 1:** OP-8, OP-13, OP-14 and OP-15 are done, and OP-20's code is merged. Merges now reach the private test site by themselves.
-- **Phase 2:** OP-2, OP-33 and OP-3 have started.
+- **Phase 2:** OP-2 and OP-3 are done. OP-33 still needs a check in an Outlook inbox. OP-16 has started.
+- **Phase 3:** OP-4, OP-6, OP-7 and OP-23 are done. OP-5 is built and waits for a real Collectr export. OP-18 has started.
+- **Phase 5:** OP-29, OP-30 and OP-34 have started early.
 
-OP-24 is now the biggest risk to the schedule, because real cards and real prices both wait for it.
+Real cards and real prices still need a paid plan and written permission from both providers.
 
 | Phase | Dates | Work | Done when |
 | --- | --- | --- | --- |
@@ -344,7 +347,7 @@ OP-24 is now the biggest risk to the schedule, because real cards and real price
 
 - OP-2 needs Google sign-in from OP-35, and OP-33 needs its email domain.
 - The deck rule check in OP-29 needs only `packages/core`, so it doesn't wait for another ticket. The builder (OP-30) needs OP-2, OP-3 and OP-16, and OP-29 shows its results there.
-- OP-16 and OP-18 need OP-24. **Pick a provider by January 22**, or real prices slip.
+- OP-16 and OP-18 can be built now that OP-24 has chosen the providers. **Have the paid plans and written permission by January 22**, or real prices slip.
 - OP-23 shows quantity and Cost first, and prices once OP-18 lands.
 - Every screen has a design, so build each one to match the Designs page from the start. The deck screens still have gaps, which are listed in OP-29 to OP-32.
 
@@ -370,14 +373,14 @@ These carry the `fast-follow` label in Jira.
 
 | Risk | What we do |
 | --- | --- |
-| No provider matches parallels well at our price | Test three on the same 20 Printings (OP-24). If none works, start the private test without prices |
-| A provider isn't allowed to supply eBay data, or stops | Get permission in writing. Providers are swappable, and last known prices stay visible |
-| The provider lacks deck details, such as counter or traits | Add these fields to the OP-24 comparison now |
+| Sales are matched to the wrong parallel | CompsAPI doesn't say which Printing was sold, and sellers often call the regular card "Alt Art". Check the title and the price against TCGPriceAPI's reference price, and set unclear sales aside |
+| A provider isn't allowed to supply eBay data, or stops | Get permission in writing. Providers are swappable, and last known prices stay visible. Flipzi is the fallback, but costs more |
+| The chosen providers lack deck details, such as counter or traits | Build the deck screens with made-up values (OP-30), and find a source before real decks. None of the three providers tested has block numbers |
 | Bandai refuses the use of card images | The card tile already works without a picture (OP-3), so images can be turned off with a setting |
 | One collector sees another's data | Single gate, plus tests that block a merge |
 | Deck restrictions go out of date | Show the date they were last checked on every deck |
 | The Next.js adapter falls behind | Keep it isolated, and build for Workers on every app change, which CI already does |
-| Deck building squeezes the core tracker | It's a fast-follow, so it starts after the private test does |
+| Deck building squeezes the core tracker | It's a fast-follow, so the private test doesn't wait for it |
 
 ## 14. Open questions
 
