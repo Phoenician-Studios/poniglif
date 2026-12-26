@@ -131,16 +131,27 @@ export const cardSet = sqliteTable(
     code: text("code").primaryKey(),
     name: text("name").notNull(),
     releasedOn: text("released_on"),
+    /** What the card provider calls it. Empty for the sample sets. */
+    provider: text("provider"),
+    providerId: text("provider_id"),
+    /** When all its printings were last loaded from the provider. */
+    loadedAt: integer("loaded_at", { mode: "timestamp_ms" }),
   },
-  (table) => [check("card_set_released_on", plainDate(table.releasedOn))],
+  (table) => [
+    check("card_set_released_on", plainDate(table.releasedOn)),
+    unique("card_set_provider_id").on(table.provider, table.providerId),
+  ],
 );
 
-/** One row per card number. Its versions, such as parallels, are printings. */
+/**
+ * One row per card number. Its versions, such as parallels, are printings. The
+ * type is unknown until the details that decks need are loaded.
+ */
 export const card = sqliteTable("card", {
   number: text("number").primaryKey(),
   name: text("name").notNull(),
   type: text("type", {
-    enum: ["leader", "character", "event", "stage", "don"],
+    enum: ["leader", "character", "event", "stage", "don", "unknown"],
   }).notNull(),
   colors: text("colors", { mode: "json" }).$type<string[]>().notNull(),
   cost: integer("cost"),
@@ -166,9 +177,16 @@ export const printing = sqliteTable(
     rarity: text("rarity").notNull(),
     variant: text("variant").notNull(),
     language: text("language").notNull(),
+    /** The picture's address, once we may show it. */
     imageRef: text("image_ref"),
+    /** The provider's link to a picture. Pages don't use it. */
+    imageLink: text("image_link"),
     provider: text("provider").notNull(),
     providerId: text("provider_id").notNull(),
+    /** The last load that had it. */
+    seenAt: integer("seen_at", { mode: "timestamp_ms" }),
+    /** When the provider stopped listing it. It stays in people's collections. */
+    hiddenAt: integer("hidden_at", { mode: "timestamp_ms" }),
   },
   (table) => [
     unique("printing_provider_id").on(table.provider, table.providerId),

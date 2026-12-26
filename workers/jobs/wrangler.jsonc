@@ -17,7 +17,15 @@
   },
   "upload_source_maps": true,
   // When each job starts is in src/jobs.ts. A test checks that both agree.
-  "triggers": { "crons": [] },
+  "triggers": { "crons": ["15 3 * * *"] },
+  // CATALOG_SOURCE is "made-up" or "tcgpriceapi", which needs the secret
+  // TCGPRICEAPI_KEY. See the README.
+  "vars": {
+    "CATALOG_SOURCE": "made-up",
+    "CATALOG_CARDS_PER_DAY": "400",
+    "TCGPRICEAPI_REQUESTS_PER_MONTH": "1000",
+    "SHOW_PROVIDER_PICTURES": "false",
+  },
   // The web app's config applies the migrations.
   "d1_databases": [{ "binding": "DB", "database_name": "one-piece-local" }],
   "queues": {
@@ -38,6 +46,12 @@
   // finds them by name.
   "env": {
     "staging": {
+      "vars": {
+        "CATALOG_SOURCE": "made-up",
+        "CATALOG_CARDS_PER_DAY": "400",
+        "TCGPRICEAPI_REQUESTS_PER_MONTH": "1000",
+        "SHOW_PROVIDER_PICTURES": "false",
+      },
       "d1_databases": [
         { "binding": "DB", "database_name": "one-piece-staging" },
       ],
@@ -56,6 +70,12 @@
       },
     },
     "production": {
+      "vars": {
+        "CATALOG_SOURCE": "tcgpriceapi",
+        "CATALOG_CARDS_PER_DAY": "400",
+        "TCGPRICEAPI_REQUESTS_PER_MONTH": "1000",
+        "SHOW_PROVIDER_PICTURES": "false",
+      },
       "d1_databases": [
         { "binding": "DB", "database_name": "one-piece-production" },
       ],

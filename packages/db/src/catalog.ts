@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "./index";
 import { card, cardSet, printing } from "./schema";
 
@@ -41,6 +41,9 @@ const searchableText = sql`lower(replace(${card.name}, '’', '''') || ' ' || ${
 /** Not LIKE, because D1 refuses LIKE patterns over 50 bytes. */
 const hasWord = (word: string) => sql`instr(${searchableText}, ${word}) > 0`;
 
+/** The provider still has it. */
+const isListed = isNull(printing.hiddenAt);
+
 /** What a card tile shows, from printing, card and cardSet joined. */
 export const printingColumns = {
   id: printing.id,
@@ -71,7 +74,7 @@ export const searchPrintings = async (
   if (text.length > LONGEST_SEARCH) return { printings: [], total: 0 };
 
   const words = text.split(/\s+/).filter(Boolean);
-  const matches = and(...words.map(hasWord));
+  const matches = and(isListed, ...words.map(hasWord));
 
   const [printings, counts] = await db.batch([
     db
@@ -116,7 +119,7 @@ export const listPrintingsOfCard = (
     .from(printing)
     .innerJoin(card, eq(card.number, printing.cardNumber))
     .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
-    .where(eq(printing.cardNumber, cardNumber))
+    .where(and(isListed, eq(printing.cardNumber, cardNumber)))
     .orderBy(...printingOrder);
 
 /** One JSON value, because D1 takes at most 100 values per statement. */
@@ -135,6 +138,7 @@ export const listPrintingsWithNumbers = (
     .innerJoin(cardSet, eq(cardSet.code, printing.setCode))
     .where(
       and(
+        isListed,
         eq(printing.language, "en"),
         inArray(printing.cardNumber, inList(cardNumbers)),
       ),

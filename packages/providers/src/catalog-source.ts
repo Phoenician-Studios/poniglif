@@ -22,6 +22,8 @@ export type SourcePrinting = {
 
 export type SourcePage = {
   printings: SourcePrinting[];
+  /** Things on this page that aren't cards, such as booster boxes. */
+  skipped: number;
   /** Gives the next page. Empty on the last one. */
   nextPage: string | null;
 };
@@ -31,5 +33,8 @@ export type CatalogSource = {
   /** Saved with each printing, next to the provider's id for it. */
   provider: string;
   listSets: () => Promise<SourceSet[]>;
-  listPrintings: (set: SourceSet, page: string | null) => Promise<SourcePage>;
+  listPrintings: (
+    set: Pick<SourceSet, "id">,
+    page: string | null,
+  ) => Promise<SourcePage>;
 };

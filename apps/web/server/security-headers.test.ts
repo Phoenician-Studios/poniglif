@@ -35,6 +35,14 @@ describe("the security headers", () => {
     expect(second.seen).not.toBe(policy);
   });
 
+  it("allow pictures only from us and the card provider", async () => {
+    const { response } = await visit(URL_);
+
+    expect(response.headers.get("content-security-policy")).toContain(
+      "img-src 'self' data: https://tcgplayer-cdn.tcgplayer.com;",
+    );
+  });
+
   it("keep the site out of other sites' frames", async () => {
     const { response } = await visit(URL_);
 

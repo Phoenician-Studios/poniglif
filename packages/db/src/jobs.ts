@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import type { Database } from "./index";
 import { jobRun } from "./schema";
 
@@ -15,6 +15,26 @@ export const startJobRun = async (
     .values({ job, details })
     .returning({ id: jobRun.id });
   return run!.id;
+};
+
+/** Whether a run is under way. An older one that never ended has died. */
+export const isJobRunning = async (
+  db: Database,
+  job: string,
+  longestRunMs: number,
+): Promise<boolean> => {
+  const [run] = await db
+    .select({ id: jobRun.id })
+    .from(jobRun)
+    .where(
+      and(
+        eq(jobRun.job, job),
+        eq(jobRun.status, "running"),
+        gt(jobRun.startedAt, new Date(Date.now() - longestRunMs)),
+      ),
+    )
+    .limit(1);
+  return run !== undefined;
 };
 
 type JobResult = {
