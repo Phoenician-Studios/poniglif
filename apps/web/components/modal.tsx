@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 type ModalProps = {
   /** The id of its heading. */
@@ -19,7 +19,9 @@ export const Modal = ({
 }: ModalProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  // A layout effect closes it while it's still on the page. Once it's gone, the
+  // browser no longer gives the focus back.
+  useLayoutEffect(() => {
     const shown = dialog.current;
     shown?.showModal();
     return () => shown?.close();

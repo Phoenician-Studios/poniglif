@@ -6,7 +6,8 @@ insert into user (id, name, email, email_verified, created_at, updated_at) value
 
 insert into card_set (code, name, released_on) values
   ('TS01', 'Sample Set: Lantern Sea', '2026-01-16'),
-  ('TS02', 'Sample Set: Teapot Isles', '2026-06-19');
+  ('TS02', 'Sample Set: Teapot Isles', '2026-06-19'),
+  ('TS03', 'Sample Set: Paper Harbor', '2026-10-16');
 
 insert into card (number, name, type, colors, cost, power, counter, attribute, traits, effect, block_number) values
   ('TS01-001', 'Mira Saltwind', 'leader', '["Red"]', null, 5000, null, 'Slash', '["Lantern Crew"]', 'Once per turn, give one of your characters +1000 power.', 4),
@@ -14,7 +15,28 @@ insert into card (number, name, type, colors, cost, power, counter, attribute, t
   ('TS01-003', 'Commodore Philippa Ashgrove-Wetherby of the Nineteenth Lantern Fleet', 'character', '["Red","Blue"]', 7, 8000, null, 'Wisdom', '["Lantern Crew","Navigator"]', null, 4),
   ('TS01-004', 'Raise the Lanterns!', 'event', '["Red"]', 2, null, null, null, '["Lantern Crew"]', 'Give one of your characters +3000 power this turn.', 4),
   ('TS02-001', 'Old Barnaby', 'character', '["Green"]', 1, 2000, 2000, 'Special', '["Teapot Isles"]', null, 5),
-  ('TS02-002', 'The Drifting Teapot', 'stage', '["Green"]', 1, null, null, null, '["Teapot Isles"]', 'Your Teapot Isles characters cost 1 less.', 5);
+  ('TS02-002', 'The Drifting Teapot', 'stage', '["Green"]', 1, null, null, null, '["Teapot Isles"]', 'Your Teapot Isles characters cost 1 less.', 5),
+  -- Enough red cards for a full deck, with two more Leaders and a DON!! card.
+  ('TS03-001', 'Juniper Vale', 'leader', '["Red","Green"]', null, 5000, null, 'Strike', '["Paper Harbor"]', 'Once per turn, look at the top card of your deck.', 5),
+  ('TS03-002', 'Captain Oona Brightwater', 'leader', '["Blue"]', null, 5000, null, 'Wisdom', '["Paper Harbor"]', 'When you play an event, draw 1 card.', 5),
+  ('TS03-003', 'Pip the Lamplighter', 'character', '["Red"]', 1, 2000, 1000, 'Strike', '["Lantern Crew"]', 'When played, look at the top 3 cards of your deck.', 5),
+  ('TS03-004', 'Ship’s Cook Marlo', 'character', '["Red"]', 1, 1000, 2000, 'Special', '["Lantern Crew"]', null, 5),
+  ('TS03-005', 'The Bellringer Twins', 'character', '["Red"]', 2, 3000, 1000, 'Strike', '["Paper Harbor"]', 'You can rest this card instead of another character.', 5),
+  ('TS03-006', 'Wren of the Tall Mast', 'character', '["Red"]', 2, 3000, 2000, 'Ranged', '["Lantern Crew"]', null, 5),
+  ('TS03-007', 'The Quiet Keymaker', 'character', '["Red"]', 3, 4000, 1000, 'Wisdom', '["Paper Harbor"]', 'When this card attacks, your opponent discards 1 card.', 5),
+  ('TS03-008', 'Ember Halloway', 'character', '["Red"]', 3, 5000, null, 'Slash', '["Lantern Crew"]', 'This card can attack on the turn it’s played.', 5),
+  ('TS03-009', 'Fern and Thistle', 'character', '["Red","Green"]', 4, 5000, 1000, 'Special', '["Paper Harbor"]', null, 5),
+  ('TS03-010', 'Moonlight Navigator Sol', 'character', '["Red"]', 5, 6000, 1000, 'Wisdom', '["Lantern Crew","Navigator"]', 'When played, add 1 card from your trash to your hand.', 5),
+  ('TS03-011', 'Gale, Terror of Teacups', 'character', '["Red"]', 6, 7000, null, 'Slash', '["Paper Harbor"]', null, 5),
+  ('TS03-012', 'Grandmother Star', 'character', '["Red"]', 9, 10000, null, 'Special', '["Lantern Crew"]', 'When played, remove one opposing character that costs 8 or less.', 5),
+  ('TS03-013', 'Quick Spark', 'event', '["Red"]', 1, null, null, null, '["Lantern Crew"]', 'Give one of your characters +2000 power this turn.', 5),
+  ('TS03-014', 'All Hands on Deck', 'event', '["Red"]', 3, null, null, null, '["Lantern Crew"]', 'Your characters get +1000 power this turn.', 5),
+  ('TS03-015', 'Paper Harbor at Dusk', 'stage', '["Red"]', 1, null, null, null, '["Paper Harbor"]', 'Your Leader gets +1000 power on your turn.', 5),
+  ('TS03-016', 'Moss the Patient', 'character', '["Green"]', 2, 3000, 1000, 'Strike', '["Teapot Isles"]', null, 5),
+  ('TS03-017', 'The Emerald Broker', 'character', '["Green"]', 5, 6000, 1000, 'Wisdom', '["Paper Harbor"]', 'When played, rest one opposing character.', 5),
+  ('TS03-018', 'Rain Letter', 'event', '["Blue"]', 1, null, null, null, '["Paper Harbor"]', 'Draw 2 cards, then discard 1.', 5),
+  ('TS03-019', 'Tidekeeper Ansel', 'character', '["Blue"]', 4, 5000, 1000, 'Ranged', '["Paper Harbor"]', null, 5),
+  ('TS03-020', 'Sample DON!!', 'don', '[]', null, null, null, null, '[]', null, null);
 
 -- The pictures are made-up drawings in apps/web/public. Two printings have none,
 -- to show what a missing picture looks like.
@@ -28,7 +50,37 @@ insert into printing (id, card_number, set_code, rarity, variant, language, imag
   ('philippa-regular', 'TS01-003', 'TS01', 'R', 'Regular', 'en', '/sample-cards/philippa-regular.svg', 'sample', 'philippa-regular'),
   ('lanterns-regular', 'TS01-004', 'TS01', 'UC', 'Regular', 'en', '/sample-cards/lanterns-regular.svg', 'sample', 'lanterns-regular'),
   ('barnaby-regular', 'TS02-001', 'TS02', 'C', 'Regular', 'en', '/sample-cards/barnaby-regular.svg', 'sample', 'barnaby-regular'),
-  ('teapot-regular', 'TS02-002', 'TS02', 'C', 'Regular', 'en', null, 'sample', 'teapot-regular');
+  ('teapot-regular', 'TS02-002', 'TS02', 'C', 'Regular', 'en', null, 'sample', 'teapot-regular'),
+  ('juniper-regular', 'TS03-001', 'TS03', 'L', 'Regular', 'en', '/sample-cards/juniper-regular.svg', 'sample', 'juniper-regular'),
+  ('oona-regular', 'TS03-002', 'TS03', 'L', 'Regular', 'en', '/sample-cards/oona-regular.svg', 'sample', 'oona-regular'),
+  ('pip-regular', 'TS03-003', 'TS03', 'C', 'Regular', 'en', '/sample-cards/pip-regular.svg', 'sample', 'pip-regular'),
+  ('cook-regular', 'TS03-004', 'TS03', 'C', 'Regular', 'en', '/sample-cards/cook-regular.svg', 'sample', 'cook-regular'),
+  ('twins-regular', 'TS03-005', 'TS03', 'UC', 'Regular', 'en', '/sample-cards/twins-regular.svg', 'sample', 'twins-regular'),
+  ('wren-regular', 'TS03-006', 'TS03', 'C', 'Regular', 'en', '/sample-cards/wren-regular.svg', 'sample', 'wren-regular'),
+  ('keeper-regular', 'TS03-007', 'TS03', 'R', 'Regular', 'en', '/sample-cards/keeper-regular.svg', 'sample', 'keeper-regular'),
+  ('ember-regular', 'TS03-008', 'TS03', 'SR', 'Regular', 'en', '/sample-cards/ember-regular.svg', 'sample', 'ember-regular'),
+  ('fern-regular', 'TS03-009', 'TS03', 'R', 'Regular', 'en', '/sample-cards/fern-regular.svg', 'sample', 'fern-regular'),
+  ('moon-regular', 'TS03-010', 'TS03', 'R', 'Regular', 'en', '/sample-cards/moon-regular.svg', 'sample', 'moon-regular'),
+  ('gale-regular', 'TS03-011', 'TS03', 'SR', 'Regular', 'en', '/sample-cards/gale-regular.svg', 'sample', 'gale-regular'),
+  ('old-star-regular', 'TS03-012', 'TS03', 'SR', 'Regular', 'en', '/sample-cards/old-star-regular.svg', 'sample', 'old-star-regular'),
+  ('spark-regular', 'TS03-013', 'TS03', 'C', 'Regular', 'en', '/sample-cards/spark-regular.svg', 'sample', 'spark-regular'),
+  ('all-hands-regular', 'TS03-014', 'TS03', 'UC', 'Regular', 'en', '/sample-cards/all-hands-regular.svg', 'sample', 'all-hands-regular'),
+  ('harbor-regular', 'TS03-015', 'TS03', 'C', 'Regular', 'en', '/sample-cards/harbor-regular.svg', 'sample', 'harbor-regular'),
+  ('moss-regular', 'TS03-016', 'TS03', 'C', 'Regular', 'en', '/sample-cards/moss-regular.svg', 'sample', 'moss-regular'),
+  ('gem-regular', 'TS03-017', 'TS03', 'R', 'Regular', 'en', '/sample-cards/gem-regular.svg', 'sample', 'gem-regular'),
+  ('rain-regular', 'TS03-018', 'TS03', 'C', 'Regular', 'en', '/sample-cards/rain-regular.svg', 'sample', 'rain-regular'),
+  ('tide-regular', 'TS03-019', 'TS03', 'UC', 'Regular', 'en', '/sample-cards/tide-regular.svg', 'sample', 'tide-regular'),
+  ('don-regular', 'TS03-020', 'TS03', 'DON!!', 'Regular', 'en', '/sample-cards/don-regular.svg', 'sample', 'don-regular');
+
+insert into deck (id, user_id, name, leader_number, format, created_at, updated_at) values
+  ('sample-deck', 'sample-collector', 'Lantern rush', 'TS01-001', 'standard', 1782000000000, 1782000000000);
+
+insert into deck_card (deck_id, card_number, quantity) values
+  ('sample-deck', 'TS01-002', 4),
+  ('sample-deck', 'TS01-004', 4),
+  ('sample-deck', 'TS03-003', 4),
+  -- Doesn't fit the red Leader.
+  ('sample-deck', 'TS02-001', 2);
 
 insert into purchase (id, user_id, printing_id, quantity, remaining_quantity, cost_cents, purchased_on, created_at) values
   -- The worked example in OP-7: 3 of these 4 copies are sold below.

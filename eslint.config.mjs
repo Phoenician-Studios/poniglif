@@ -8,6 +8,8 @@ const PRIVATE_TABLES = [
   "importBatch",
   "disposal",
   "disposalAllocation",
+  "deck",
+  "deckCard",
 ];
 const USE_THE_COLLECTION =
   "This table is private to each collector. Use collectionOf, which only reaches the signed-in collector's rows.";

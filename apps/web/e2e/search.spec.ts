@@ -8,7 +8,7 @@ test("typing a name lists every printing, and the address keeps the search", asy
   page,
 }) => {
   await page.goto("/search");
-  await expect(found(page)).toHaveText("10 cards");
+  await expect(found(page)).toHaveText("30 cards");
 
   await searchBox(page).pressSequentially("TOBIN");
 
@@ -55,7 +55,7 @@ test("the menu goes back to the whole catalog", async ({ page }) => {
     .getByRole("link", { name: "Search" })
     .click();
 
-  await expect(found(page)).toHaveText("10 cards");
+  await expect(found(page)).toHaveText("30 cards");
   await expect(searchBox(page)).toHaveValue("");
 });
 

@@ -35,11 +35,16 @@ export type PrintingSearchResult = {
 /** Phones type curly apostrophes, so both kinds count as the same. */
 const straightenApostrophes = (text: string) => text.replaceAll("’", "'");
 
+/** What someone typed, ready for hasWord. */
+export const wordsOf = (query: string): string[] =>
+  straightenApostrophes(query.toLowerCase()).split(/\s+/).filter(Boolean);
+
 /** A card number is searchable with and without its dash. */
 const searchableText = sql`lower(replace(${card.name}, '’', '''') || ' ' || ${card.number} || ' ' || replace(${card.number}, '-', ''))`;
 
 /** Not LIKE, because D1 refuses LIKE patterns over 50 bytes. */
-const hasWord = (word: string) => sql`instr(${searchableText}, ${word}) > 0`;
+export const hasWord = (word: string) =>
+  sql`instr(${searchableText}, ${word}) > 0`;
 
 /** What a card tile shows, from printing, card and cardSet joined. */
 export const printingColumns = {
@@ -67,11 +72,9 @@ export const searchPrintings = async (
   db: Database,
   { query, page = 1 }: PrintingSearch,
 ): Promise<PrintingSearchResult> => {
-  const text = straightenApostrophes(query.trim().toLowerCase());
-  if (text.length > LONGEST_SEARCH) return { printings: [], total: 0 };
+  if (query.trim().length > LONGEST_SEARCH) return { printings: [], total: 0 };
 
-  const words = text.split(/\s+/).filter(Boolean);
-  const matches = and(...words.map(hasWord));
+  const matches = and(...wordsOf(query).map(hasWord));
 
   const [printings, counts] = await db.batch([
     db
@@ -120,7 +123,7 @@ export const listPrintingsOfCard = (
     .orderBy(...printingOrder);
 
 /** One JSON value, because D1 takes at most 100 values per statement. */
-const inList = (values: string[]) =>
+export const inList = (values: string[]) =>
   sql`(select value from json_each(${JSON.stringify(values)}))`;
 
 /** Every English printing with one of these exact card numbers. */

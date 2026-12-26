@@ -1,9 +1,18 @@
 import { type AnyD1Database, drizzle } from "drizzle-orm/d1";
 import * as schema from "./schema";
 
-export * from "./collection";
+export * from "./card-details";
 export * from "./catalog";
 export * from "./collection";
+export {
+  type CatalogCard,
+  type DeckCardSearchResult,
+  DECK_CARDS_PER_PAGE,
+  findCardTypes,
+  searchDeckCards,
+} from "./deck-cards";
+// Not decksOf, because collectionOf is the only way to private data.
+export type { DeckContents, SavedDeck } from "./decks";
 export * from "./market-sales";
 export * from "./schema";
 

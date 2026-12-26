@@ -16,6 +16,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { type CatalogPrinting, printingColumns } from "./catalog";
+import { decksOf } from "./decks";
 import type { Database } from "./index";
 import {
   card,
@@ -376,6 +377,8 @@ export const collectionOf = (db: Database, collectorId: string) => {
   };
 
   return {
+    decks: decksOf(db, collectorId),
+
     /** Copies owned now, without the ones already sold. */
     countCards: async (): Promise<number> => {
       const [row] = await db
