@@ -23,9 +23,11 @@ const d1 = (...args) =>
 
 rmSync(join(stateDir, "v3", "d1"), { recursive: true, force: true });
 d1("migrations", "apply", "DB", "--force");
-d1("execute", "DB", "--file", sampleData);
+// The sample data adds rules of its own, and loading the official ones would
+// remove them.
 execFileSync(
   process.execPath,
   [loadDeckRules, "--local", "--persist-to", stateDir],
   { stdio: "inherit" },
 );
+d1("execute", "DB", "--file", sampleData);

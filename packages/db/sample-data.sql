@@ -127,3 +127,13 @@ insert into market_sale (id, printing_id, price_cents, sold_on, title, provider,
   ('sale-17', 'barnaby-regular', 20, date('now', '-14 days'), 'Old Barnaby TS02-001', 'sample', 'sale-17'),
   ('sale-18', 'barnaby-regular', 25, date('now', '-11 days'), 'TS02-001 Old Barnaby common', 'sample', 'sale-18'),
   ('sale-19', 'barnaby-regular', 30, date('now', '-6 days'), 'Old Barnaby playset single', 'sample', 'sale-19');
+
+-- Made-up rules for the sample cards, beside the official ones, which only name
+-- real cards.
+insert into card_restriction (kind, card_number, other_card_number, copies, starts_on, source) values
+  ('banned', 'TS03-012', null, null, '2026-01-01', 'https://example.com/sample-rules'),
+  ('limited', 'TS03-008', null, 1, '2026-01-01', 'https://example.com/sample-rules'),
+  ('banned-pair', 'TS03-011', 'TS03-014', null, '2026-01-01', 'https://example.com/sample-rules');
+
+insert into card_deck_rule (kind, card_number, starts_on, source) values
+  ('any-copies', 'TS03-013', '2026-01-01', 'https://example.com/sample-rules');
