@@ -305,7 +305,7 @@ Each has its own worker, database, buckets, queues and secrets. The test site is
 
 - D1 can be restored to any minute in the last 30 days.
 - A nightly job also exports the database to a private R2 bucket and keeps 30 days. It protects us if the database itself is deleted.
-- We practice a restore and write down the steps. This and the nightly export are OP-34, a fast-follow.
+- [Restore the database](restore-the-database.md) has the steps. Restoring also deletes the accounts again that people deleted after the backup.
 - Workers logs are on, with errors searchable by time and page (OP-15).
 - The team gets a message when a daily job fails, prices are more than 48 hours old, or data spend passes 80% of the cap.
 
