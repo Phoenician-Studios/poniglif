@@ -72,7 +72,10 @@ export const createHandler = ({ jobs, schedule, writeEntry }: JobsSetup) => {
     } catch (error) {
       console.error(error);
       const isLastTry = attempts > MOST_RETRIES;
-      if (isLastTry) await job?.giveUp?.(body, error, tools);
+      // If this fails too, the other messages still get their turn.
+      if (isLastTry) {
+        await job?.giveUp?.(body, error, tools).catch(console.error);
+      }
       // After the last try, this moves it to the dead-letter queue.
       message.retry({ delaySeconds: waitAfter(error, attempts) });
       log("error", isLastTry ? "gave up" : "will try again");

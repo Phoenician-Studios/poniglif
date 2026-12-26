@@ -127,6 +127,24 @@ describe("the queue", () => {
     expect(last.retry).toHaveBeenCalledOnce();
   });
 
+  it("carries on when giving up fails too", async () => {
+    const broken = {
+      ...failWith(new Error()),
+      giveUp: () => Promise.reject(new Error()),
+    };
+    const run = vi.fn(async () => {});
+    const last = messageOf({ job: "broken" }, MOST_RETRIES + 1);
+
+    await deliver(
+      { broken, example: { run } },
+      last,
+      messageOf({ job: "example" }),
+    );
+
+    expect(last.retry).toHaveBeenCalledOnce();
+    expect(run).toHaveBeenCalledOnce();
+  });
+
   it("keeps a message whose job doesn't exist", async () => {
     const message = messageOf({ job: "from-a-newer-version" });
 

@@ -89,6 +89,22 @@ describe("asking a provider", () => {
     expect(error?.message).not.toContain(KEY);
   });
 
+  it("doesn't repeat the names in an unexpected answer", async () => {
+    const ask = createAskProvider({
+      provider: "example",
+      baseUrl: "https://provider.test",
+      apiKey: KEY,
+      fetch: async () => Response.json({ "private-name": "text" }),
+    });
+
+    const error = await errorFrom(
+      ask("/v1/cards", {}, z.record(z.string(), z.number())),
+    );
+
+    expect(error).toBeInstanceOf(ProviderError);
+    expect(error?.message).not.toContain("private-name");
+  });
+
   it("sends nothing when the budget says no", async () => {
     const { ask, send } = askWith(
       () => Response.json("fine"),
