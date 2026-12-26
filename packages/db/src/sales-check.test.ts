@@ -41,6 +41,7 @@ const save = (changes: Partial<CheckedCard>) =>
   saveCheckedCard(db, {
     cardNumber: "TS01-001",
     checkedOn: today,
+    missing: null,
     provider: "test",
     matched: [],
     setAside: [],
@@ -124,7 +125,7 @@ describe("choosing the cards to check", () => {
       });
 
     // The fourth card has no English printing.
-    expect(await list()).toEqual([
+    expect(await list()).toMatchObject([
       { number: "TS01-003", checkedOn: "2026-12-23" },
       { number: "TS01-002", checkedOn: null },
       { number: "TS01-001", checkedOn: "2026-12-20" },

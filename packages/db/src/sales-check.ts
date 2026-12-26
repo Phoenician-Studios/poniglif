@@ -42,6 +42,8 @@ export type CardToCheck = {
   number: string;
   /** The last day they were. Null if never. */
   checkedOn: string | null;
+  missingFrom: string | null;
+  missingTo: string | null;
 };
 
 const isEnglish = eq(printing.language, "en");
@@ -68,7 +70,12 @@ export const listCardsToCheck = (
   { provider, today, othersBefore, limit }: CardsToCheck,
 ): Promise<CardToCheck[]> =>
   db
-    .select({ number: card.number, checkedOn: salesCheck.checkedOn })
+    .select({
+      number: card.number,
+      checkedOn: salesCheck.checkedOn,
+      missingFrom: salesCheck.missingFrom,
+      missingTo: salesCheck.missingTo,
+    })
     .from(card)
     .leftJoin(salesCheck, eq(salesCheck.cardNumber, card.number))
     .where(
@@ -214,6 +221,8 @@ export const listUnmatchedSales = (
 export type CheckedCard = {
   cardNumber: string;
   checkedOn: string;
+  /** The days with sales that are still to be read, if any. */
+  missing: { from: string; to: string } | null;
   provider: string;
   matched: (FoundSale & { printingId: string })[];
   setAside: (FoundSale & { reason: SetAsideReason })[];
@@ -227,7 +236,15 @@ export type CheckedCard = {
  */
 export const saveCheckedCard = async (
   db: Database,
-  { cardNumber, checkedOn, provider, matched, setAside, dropped }: CheckedCard,
+  {
+    cardNumber,
+    checkedOn,
+    missing,
+    provider,
+    matched,
+    setAside,
+    dropped,
+  }: CheckedCard,
 ): Promise<{ added: number }> => {
   const settled = [...matched.map(({ providerId }) => providerId), ...dropped];
   // Written out, because Drizzle leaves the table off a name in a delete.
@@ -243,12 +260,19 @@ export const saveCheckedCard = async (
   const results = await db.batch([
     db
       .insert(salesCheck)
-      .values({ cardNumber, checkedOn })
+      .values({
+        cardNumber,
+        checkedOn,
+        missingFrom: missing?.from ?? null,
+        missingTo: missing?.to ?? null,
+      })
       .onConflictDoUpdate({
         target: salesCheck.cardNumber,
         // A late retry of an older day doesn't turn the date back.
         set: {
           checkedOn: sql`max(sales_check.checked_on, excluded.checked_on)`,
+          missingFrom: sql`excluded.missing_from`,
+          missingTo: sql`excluded.missing_to`,
         },
       }),
     ...inserts,

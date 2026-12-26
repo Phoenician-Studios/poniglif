@@ -161,6 +161,7 @@ Every day at 06:15 UTC, `daily-sales` gathers what sold on eBay since the last t
 - `packages/core/src/sale-matching.ts` decides which printing a sale was of. Graded cards, lots and cards that aren't in English are left out. Many sellers call the regular card "Alt Art", so the title and the price both have to fit. The price is compared with a reference price from TCGplayer, which is never shown.
 - A sale that doesn't fit exactly one printing goes to `unmatched_sale` with the reason, and is tried again at the next check. It never counts in a price.
 - Each sale has the provider's id, so running the job again adds nothing twice. Shipping is stored next to the price and isn't part of it.
+- A check reads at most 1,200 sales of a card. If there are more, or the day's requests run out, `sales_check` remembers which days are left for the next check.
 - A card's sales and the date of its check are saved together. If anything fails, neither changes.
 - The run is in `job_run` as `daily-sales`. It's marked as failed if any card couldn't be checked, or if the month's budget is used up.
 

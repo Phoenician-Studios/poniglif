@@ -421,9 +421,19 @@ export const salesCheck = sqliteTable(
       .primaryKey()
       .references(() => card.number),
     checkedOn: text("checked_on").notNull(),
+    /**
+     * The days whose sales we haven't all read yet, because there were too many
+     * for one check. Both are empty when nothing is missing.
+     */
+    missingFrom: text("missing_from"),
+    missingTo: text("missing_to"),
   },
   (table) => [
     check("sales_check_checked_on", plainDate(table.checkedOn)),
+    check(
+      "sales_check_missing",
+      sql`(${table.missingFrom} is null and ${table.missingTo} is null) or (${table.missingFrom} <= ${table.missingTo})`,
+    ),
     index("sales_check_checked_on").on(table.checkedOn),
   ],
 );

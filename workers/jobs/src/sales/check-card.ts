@@ -9,7 +9,10 @@ import {
 } from "@poniglif/db";
 import type { SalesSource, SourceSale } from "@poniglif/providers";
 
-/** A popular card has a few hundred sales a month, and a page holds 240. */
+/**
+ * For one card in one check. A page holds 240 sales, and the next check goes on
+ * with what's left.
+ */
 const MOST_PAGES = 5;
 
 /** Asked for again each time, because some sales are reported late. */
@@ -25,10 +28,26 @@ type CardCheck = {
   takeRequest: () => boolean;
 };
 
-const firstDayFor = ({ checkedOn }: CardToCheck, day: string): string => {
+type Days = { from: string; to: string };
+
+const later = (one: string, other: string) => (one > other ? one : other);
+const earlier = (one: string, other: string) => (one < other ? one : other);
+
+/** The new days first, and then the ones an earlier check couldn't finish. */
+const daysToRead = (
+  { checkedOn, missingFrom, missingTo }: CardToCheck,
+  day: string,
+): Days[] => {
   const oldest = addDays(day, -SALES_NEEDED.days);
-  const overlap = checkedOn && addDays(checkedOn, -OVERLAP_DAYS);
-  return overlap && overlap > oldest ? overlap : oldest;
+  const from = checkedOn
+    ? later(oldest, addDays(checkedOn, -OVERLAP_DAYS))
+    : oldest;
+  return [
+    { from, to: day },
+    ...(missingFrom && missingTo && missingTo >= oldest
+      ? [{ from: later(oldest, missingFrom), to: missingTo }]
+      : []),
+  ];
 };
 
 /**
@@ -47,20 +66,46 @@ export const checkCard = async (
 
   const { provider } = source;
   const found: SourceSale[] = [];
-  const since = firstDayFor(toCheck, day);
-  for (let page = 1; page <= MOST_PAGES && takeRequest(); page += 1) {
-    const answer = await source.listSales({ card, since, until: day, page });
-    found.push(...answer.sales);
-    if (!answer.hasMore) break;
+  let pagesLeft = MOST_PAGES;
+
+  /** Gives the days it couldn't finish. Sales come newest first. */
+  const read = async ({ from, to }: Days): Promise<Days | null> => {
+    let unread = to;
+    for (let page = 1; pagesLeft > 0 && takeRequest(); page += 1) {
+      pagesLeft -= 1;
+      const { sales, hasMore } = await source.listSales({
+        card,
+        since: from,
+        until: to,
+        page,
+      });
+      found.push(...sales);
+      if (!hasMore) return null;
+      unread = sales.map(({ soldOn }) => soldOn).reduce(earlier, unread);
+    }
+    return { from, to: unread };
+  };
+
+  let missing: Days | null = null;
+  for (const days of daysToRead(toCheck, day)) {
+    const unread = await read(days);
+    // One stretch of days is enough, because reading a day twice is harmless.
+    missing =
+      missing && unread
+        ? {
+            from: earlier(missing.from, unread.from),
+            to: later(missing.to, unread.to),
+          }
+        : (missing ?? unread);
   }
 
   // A sale set aside before may fit now that we know more prices.
-  const earlier = await listUnmatchedSales(db, {
+  const waiting = await listUnmatchedSales(db, {
     cardNumber: card.number,
     provider,
   });
   const byId = new Map<string, Omit<SourceSale, "id">>([
-    ...earlier.map(({ providerId, ...sale }) => [providerId, sale] as const),
+    ...waiting.map(({ providerId, ...sale }) => [providerId, sale] as const),
     ...found.map(({ id, ...sale }) => [id, sale] as const),
   ]);
 
@@ -90,6 +135,7 @@ export const checkCard = async (
   const { added } = await saveCheckedCard(db, {
     cardNumber: card.number,
     checkedOn: day,
+    missing,
     provider,
     matched,
     setAside,

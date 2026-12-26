@@ -10,8 +10,11 @@ CREATE TABLE `reference_price` (
 CREATE TABLE `sales_check` (
 	`card_number` text PRIMARY KEY NOT NULL,
 	`checked_on` text NOT NULL,
+	`missing_from` text,
+	`missing_to` text,
 	FOREIGN KEY (`card_number`) REFERENCES `card`(`number`) ON UPDATE no action ON DELETE no action,
-	CONSTRAINT "sales_check_checked_on" CHECK("sales_check"."checked_on" is date("sales_check"."checked_on"))
+	CONSTRAINT "sales_check_checked_on" CHECK("sales_check"."checked_on" is date("sales_check"."checked_on")),
+	CONSTRAINT "sales_check_missing" CHECK(("sales_check"."missing_from" is null and "sales_check"."missing_to" is null) or ("sales_check"."missing_from" <= "sales_check"."missing_to"))
 );
 --> statement-breakpoint
 CREATE INDEX `sales_check_checked_on` ON `sales_check` (`checked_on`);--> statement-breakpoint

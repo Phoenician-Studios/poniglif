@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7b2e1e66-b34c-458b-8d7f-02d671cf5676",
+  "id": "261ebcbb-4336-46dd-942e-4a42fc7ab2aa",
   "prevId": "419bce49-abc1-435c-ad9b-65eca6c59ffb",
   "tables": {
     "account": {
@@ -1132,6 +1132,20 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "missing_from": {
+          "name": "missing_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "missing_to": {
+          "name": "missing_to",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -1164,6 +1178,10 @@
         "sales_check_checked_on": {
           "name": "sales_check_checked_on",
           "value": "\"sales_check\".\"checked_on\" is date(\"sales_check\".\"checked_on\")"
+        },
+        "sales_check_missing": {
+          "name": "sales_check_missing",
+          "value": "(\"sales_check\".\"missing_from\" is null and \"sales_check\".\"missing_to\" is null) or (\"sales_check\".\"missing_from\" <= \"sales_check\".\"missing_to\")"
         }
       }
     },

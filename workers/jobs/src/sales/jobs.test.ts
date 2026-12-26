@@ -77,8 +77,11 @@ afterAll(async () => {
   await close?.();
 });
 
+/** How many sales the made-up CompsAPI puts on a page. */
+let pageSize: number;
+
 /** What the made-up CompsAPI has sold, or the status it fails with. */
-type Answer = object[] | number;
+type Answer = ReturnType<typeof sold>[] | number;
 let answerFor: (cardNumber: string) => Answer;
 let pricesStatus: number;
 let beforeAnswer: () => Promise<void>;
@@ -107,9 +110,22 @@ const provider: typeof fetch = async (input, options) => {
   asked(number);
   await beforeAnswer();
   const answer = answerFor(number);
-  return typeof answer === "number"
-    ? new Response(null, { status: answer })
-    : Response.json({ next_page: false, items: answer });
+  if (typeof answer === "number") return new Response(null, { status: answer });
+
+  const [start, end, page] = ["start", "end", "page"].map((name) =>
+    url.searchParams.get(name)!,
+  );
+  const items = answer
+    .filter(({ last_sold }) => {
+      const day = last_sold.slice(0, 10);
+      return day >= start! && day <= end!;
+    })
+    .sort((a, b) => b.last_sold.localeCompare(a.last_sold));
+  const last = Number(page) * pageSize;
+  return Response.json({
+    next_page: items.length > last,
+    items: items.slice(last - pageSize, last),
+  });
 };
 
 const sold = (
@@ -135,6 +151,7 @@ beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   asked.mockReset();
   answerFor = (number) => [sold(number, `Tobin Reed ${number}`)];
+  pageSize = 240;
   pricesStatus = 200;
   beforeAnswer = async () => {};
 });
@@ -265,6 +282,60 @@ describe("the daily sales", () => {
     expect(new Set(sales.map((sale) => sale.provider))).toEqual(
       new Set(["sample"]),
     );
+  });
+});
+
+describe("a card with more sales than one check reads", () => {
+  const days = (count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      sold(
+        `${i}`,
+        "Tobin Reed TS01-002",
+        10,
+        new Date(Date.UTC(2026, 11, 24 - i)).toISOString().slice(0, 10),
+      ),
+    );
+
+  it("is finished by the next checks, newest sales first", async () => {
+    // A check reads five pages, so 20 of these 45 sales.
+    pageSize = 4;
+    answerFor = (number) => (number === "TS01-002" ? days(45) : []);
+
+    await runDay();
+    const first = await listSales();
+    expect(first).toHaveLength(20);
+    expect(first.map(({ soldOn }) => soldOn).sort()[0]).toBe("2026-12-05");
+
+    for (const day of ["2026-12-31", "2027-01-07"]) {
+      vi.setSystemTime(new Date(`${day}T06:15:00Z`));
+      await runDay();
+    }
+    expect(await listSales()).toHaveLength(45);
+    expect(
+      (await listChecks()).filter(({ missingFrom }) => missingFrom),
+    ).toEqual([]);
+  });
+
+  it("is finished later when the day's requests run out", async () => {
+    pageSize = 4;
+    answerFor = (number) =>
+      number === "TS01-001"
+        ? days(10).map((sale) => ({ ...sale, title: "Tobin Reed TS01-001" }))
+        : [];
+    await db
+      .insert(providerUsage)
+      .values({ provider: "compsapi", month: "2026-12", requests: 92 });
+
+    // One request is left for each day of the month.
+    await runDay({ ...REAL, COMPSAPI_PLAN: "free" });
+    expect(await listSales()).toHaveLength(4);
+    expect(await listChecks()).toMatchObject([
+      { missingFrom: "2026-08-11", missingTo: "2026-12-21" },
+    ]);
+
+    vi.setSystemTime(new Date("2026-12-31T06:15:00Z"));
+    await runDay();
+    expect(await listSales()).toHaveLength(10);
   });
 });
 

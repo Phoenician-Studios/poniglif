@@ -43,6 +43,7 @@ const gather = (checkedOn: string, ...sales: [string, number][]) =>
   saveCheckedCard(db, {
     cardNumber: "TS01-001",
     checkedOn,
+    missing: null,
     provider: "test",
     matched: sales.map(
       ([soldOn, priceCents]): FoundSale & { printingId: string } => ({
