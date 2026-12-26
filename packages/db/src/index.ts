@@ -5,6 +5,7 @@ export * from "./collection";
 export * from "./catalog";
 export * from "./catalog-load";
 export * from "./collection";
+export * from "./deck-rules";
 export * from "./jobs";
 export * from "./market-sales";
 export * from "./provider-usage";

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "fafc8245-8635-4f87-86b2-f062da21fe32",
+  "id": "57467073-605d-4709-a7a9-1fab7280c131",
   "prevId": "419bce49-abc1-435c-ad9b-65eca6c59ffb",
   "tables": {
     "account": {
@@ -224,6 +224,170 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "card_deck_rule": {
+      "name": "card_deck_rule",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "card_number": {
+          "name": "card_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "block": {
+          "name": "block",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cost": {
+          "name": "cost",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "card_type": {
+          "name": "card_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "trait": {
+          "name": "trait",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "card_deck_rule_starts_on": {
+          "name": "card_deck_rule_starts_on",
+          "value": "\"card_deck_rule\".\"starts_on\" is date(\"card_deck_rule\".\"starts_on\")"
+        },
+        "card_deck_rule_ends_on": {
+          "name": "card_deck_rule_ends_on",
+          "value": "\"card_deck_rule\".\"ends_on\" is date(\"card_deck_rule\".\"ends_on\")"
+        }
+      }
+    },
+    "card_restriction": {
+      "name": "card_restriction",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "card_number": {
+          "name": "card_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "other_card_number": {
+          "name": "other_card_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "copies": {
+          "name": "copies",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "card_restriction_starts_on": {
+          "name": "card_restriction_starts_on",
+          "value": "\"card_restriction\".\"starts_on\" is date(\"card_restriction\".\"starts_on\")"
+        },
+        "card_restriction_ends_on": {
+          "name": "card_restriction_ends_on",
+          "value": "\"card_restriction\".\"ends_on\" is date(\"card_restriction\".\"ends_on\")"
+        }
+      }
+    },
     "card_set": {
       "name": "card_set",
       "columns": {
@@ -247,39 +411,9 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "provider": {
-          "name": "provider",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "loaded_at": {
-          "name": "loaded_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
-      "indexes": {
-        "card_set_provider_id": {
-          "name": "card_set_provider_id",
-          "columns": [
-            "provider",
-            "provider_id"
-          ],
-          "isUnique": true
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -290,51 +424,25 @@
         }
       }
     },
-    "catalog_usage": {
-      "name": "catalog_usage",
+    "deck_rules_check": {
+      "name": "deck_rules_check",
       "columns": {
-        "provider": {
-          "name": "provider",
+        "checked_on": {
+          "name": "checked_on",
           "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "day": {
-          "name": "day",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "cards": {
-          "name": "cards",
-          "type": "integer",
-          "primaryKey": false,
+          "primaryKey": true,
           "notNull": true,
           "autoincrement": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "catalog_usage_provider_day_pk": {
-          "columns": [
-            "provider",
-            "day"
-          ],
-          "name": "catalog_usage_provider_day_pk"
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {
-        "catalog_usage_day": {
-          "name": "catalog_usage_day",
-          "value": "\"catalog_usage\".\"day\" is date(\"catalog_usage\".\"day\")"
-        },
-        "catalog_usage_cards": {
-          "name": "catalog_usage_cards",
-          "value": "typeof(\"catalog_usage\".\"cards\") = 'integer' and \"catalog_usage\".\"cards\" >= 0"
+        "deck_rules_check_checked_on": {
+          "name": "deck_rules_check_checked_on",
+          "value": "\"deck_rules_check\".\"checked_on\" is date(\"deck_rules_check\".\"checked_on\")"
         }
       }
     },
@@ -535,6 +643,67 @@
         "disposal_allocation_quantity": {
           "name": "disposal_allocation_quantity",
           "value": "typeof(\"disposal_allocation\".\"quantity\") = 'integer' and \"disposal_allocation\".\"quantity\" >= 1"
+        }
+      }
+    },
+    "format_rule": {
+      "name": "format_rule",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "format": {
+          "name": "format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lowest_block": {
+          "name": "lowest_block",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "format_rule_starts_on": {
+          "name": "format_rule_starts_on",
+          "value": "\"format_rule\".\"starts_on\" is date(\"format_rule\".\"starts_on\")"
+        },
+        "format_rule_ends_on": {
+          "name": "format_rule_ends_on",
+          "value": "\"format_rule\".\"ends_on\" is date(\"format_rule\".\"ends_on\")"
         }
       }
     },
@@ -844,13 +1013,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "image_link": {
-          "name": "image_link",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "provider": {
           "name": "provider",
           "type": "text",
@@ -863,20 +1025,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "seen_at": {
-          "name": "seen_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hidden_at": {
-          "name": "hidden_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         }
       },

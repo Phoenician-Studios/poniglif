@@ -16,6 +16,7 @@ import {
   createDb,
   disposal,
   disposalAllocation,
+  findDeckRules,
   marketSale,
   printing,
   purchase,
@@ -25,6 +26,9 @@ import * as schema from "./schema";
 
 const resetScript = fileURLToPath(
   new URL("../scripts/reset-local.mjs", import.meta.url),
+);
+const loadDeckRulesScript = fileURLToPath(
+  new URL("../scripts/load-deck-rules.mjs", import.meta.url),
 );
 const wranglerConfig = fileURLToPath(
   new URL("../../../apps/web/wrangler.jsonc", import.meta.url),
@@ -71,6 +75,7 @@ const readEverything = async (db: Database) => ({
     .from(disposalAllocation)
     .orderBy(disposalAllocation.disposalId, disposalAllocation.purchaseId),
   sales: await db.select().from(marketSale).orderBy(marketSale.id),
+  deckRules: await findDeckRules(db),
 });
 
 let db: Database;
@@ -104,6 +109,69 @@ describe("resetting the local database", () => {
 
     expect(await readEverything(db)).toEqual(first);
   }, 120_000);
+});
+
+describe("loading the official deck rules", () => {
+  it("replaces them, and names the cards that aren't in the catalog", async () => {
+    const before = await findDeckRules(db);
+    await db.insert(card).values({
+      number: "OP06-047",
+      name: "Charlotte Pudding",
+      type: "character",
+      colors: ["Blue"],
+      traits: [],
+    });
+    await close();
+
+    const output = execFileSync(
+      process.execPath,
+      [loadDeckRulesScript, "--local", "--persist-to", stateDir],
+      { encoding: "utf8", stdio: "pipe" },
+    );
+    await reopen();
+    await db.delete(card).where(eq(card.number, "OP06-047"));
+
+    expect(await findDeckRules(db)).toEqual(before);
+    expect(output).toContain("aren't in the catalog");
+    expect(output).toContain("OP14-020");
+    expect(output).not.toContain("OP06-047");
+  }, 120_000);
+
+  it("keeps every kind of rule", async () => {
+    const rules = await findDeckRules(db);
+
+    expect(rules?.formats).toHaveLength(3);
+    expect(rules?.restrictions).toContainEqual({
+      kind: "banned",
+      cardNumber: "OP06-047",
+      startsOn: "2026-04-01",
+      endsOn: null,
+      source: "https://en.onepiece-cardgame.com/topics/029.php",
+    });
+    expect(rules?.restrictions).toContainEqual(
+      expect.objectContaining({
+        kind: "banned-pair",
+        cardNumber: "OP07-115",
+        otherCardNumber: "EB04-058",
+      }),
+    );
+    expect(rules?.cardRules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "any-copies", cardNumber: "OP01-075" }),
+        expect.objectContaining({ cardNumber: "ST06-008", block: 4 }),
+        expect.objectContaining({
+          kind: "every-format",
+          cardNumber: "OP01-016",
+        }),
+        expect.objectContaining({
+          cardNumber: "OP13-079",
+          cost: 1,
+          cardType: "event",
+        }),
+        expect.objectContaining({ cardNumber: "P-117", trait: "East Blue" }),
+      ]),
+    );
+  });
 });
 
 describe("the migrations", () => {
