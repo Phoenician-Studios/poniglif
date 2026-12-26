@@ -153,6 +153,7 @@ To change the tables:
 
 To run it on your machine, use `npm run jobs`. It shares the database of `npm run dev`, and has its own local queue. Start a schedule by opening `http://localhost:8788/__scheduled?cron=`, followed by its time.
 
+
 ### Backups
 
 `workers/backup` is a worker of its own, so the code that can read every backup does nothing else. Every night it copies the database to private storage, which keeps it for 30 days. It writes SQL that fills an empty database, and records the run in `job_run`.

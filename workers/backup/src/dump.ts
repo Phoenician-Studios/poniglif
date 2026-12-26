@@ -26,11 +26,17 @@ export type RowCounts = Record<string, number>;
 const quoteName = (name: string) => `"${name.replaceAll('"', '""')}"`;
 const quoteText = (text: string) => `'${text.replaceAll("'", "''")}'`;
 
-/** SQLite writes the values itself, so none of them changes on the way. */
+/**
+ * SQLite writes the value itself, so nothing about it changes on the way. Its
+ * `quote` stops at a zero character, so text with one is written as bytes.
+ */
+const writeValue = (column: string) =>
+  `case when typeof(${column}) = 'text' and instr(${column}, char(0)) > 0 then 'cast(x''' || hex(${column}) || ''' as text)' else quote(${column}) end`;
+
 const selectRows = (table: string, columns: string[]) => {
   const names = columns.map(quoteName);
   const start = `INSERT INTO ${quoteName(table)} (${names.join(",")}) VALUES (`;
-  const values = names.map((name) => `quote(${name})`).join(` || ',' || `);
+  const values = names.map(writeValue).join(` || ',' || `);
   return `select rowid as position, ${quoteText(start)} || ${values} || ');' as line from ${quoteName(table)}`;
 };
 

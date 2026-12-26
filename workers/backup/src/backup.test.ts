@@ -104,7 +104,7 @@ afterAll(async () => {
 describe("a backup", () => {
   it("restores every row exactly as it was, whatever is in it", async () => {
     await run(
-      `insert into user (id, name, email) values ('odd', 'It''s; "odd"' || char(10) || '-- ünï 🏴‍☠️', 'odd@example.com')`,
+      `insert into user (id, name, email) values ('odd', 'It''s; "odd"' || char(10) || '-- ünï 🏴‍☠️' || char(0) || 'after zero', 'odd@example.com')`,
     );
     await run(
       `insert into session (id, user_id, token, expires_at) values ('s', 'odd', 'live-token', 1)`,
@@ -125,6 +125,11 @@ describe("a backup", () => {
         table === "session" ? [] : await rowsOf(table),
       );
     }
+    // Values can look the same and still differ, so compare the bytes too.
+    const bytes = `select hex(name) as name from user where id = 'odd'`;
+    expect((await env.RESTORED!.prepare(bytes).all()).results).toEqual(
+      (await run(bytes)).results,
+    );
     const schema = `select type, name, sql from sqlite_master where name not like 'sqlite_%' and name not like '_cf_%' order by type, name`;
     expect(await run(schema, "RESTORED").then((r) => r.results)).toEqual(
       await run(schema).then((r) => r.results),
