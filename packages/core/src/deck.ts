@@ -1,11 +1,11 @@
 export type CardType = "leader" | "character" | "event" | "stage" | "don";
 
-/** What deck rules need to know about a card. Null means it has none. */
+/** A card number with what decks need. Null means unknown or doesn't apply. */
 export type DeckCard = {
   number: string;
   name: string;
   type: CardType;
-  /** Such as "Red". Some cards have two. */
+  /** Such as "Red". */
   colors: string[];
   cost: number | null;
   power: number | null;
@@ -13,11 +13,9 @@ export type DeckCard = {
   attribute: string | null;
   traits: string[];
   effect: string | null;
-  /** Null when it isn't known yet. */
   blockNumber: number | null;
 };
 
-/** One card number and its copies, whichever printings they are. */
 export type DeckEntry = { card: DeckCard; quantity: number };
 
 export type DeckFormat = "standard" | "extra";
@@ -25,17 +23,20 @@ export type DeckFormat = "standard" | "extra";
 export type DeckList = {
   format: DeckFormat;
   leader: DeckCard | null;
-  /** Without the Leader and DON!! cards. */
+  /**
+   * One entry per card number, so alternate art is already counted together.
+   * Never holds a Leader or a DON!! card.
+   */
   cards: DeckEntry[];
 };
 
-/** Without the Leader. */
+/** Not counting the Leader. */
 export const DECK_SIZE = 50;
 
-/** Of one card number, unless a card says otherwise. */
+/** Of one card number, unless the card itself says otherwise. */
 export const MOST_COPIES_IN_DECK = 4;
 
-/** A card fits a Leader when they have a color in common. */
+/** Whether a card can go in a deck with this Leader. */
 export const sharesColor = (
   leader: Pick<DeckCard, "colors">,
   card: Pick<DeckCard, "colors">,

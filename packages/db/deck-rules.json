@@ -1,0 +1,248 @@
+{
+  "checkedOn": "2026-12-26",
+  "formats": [
+    {
+      "format": "standard",
+      "lowestBlock": 2,
+      "startsOn": "2026-04-01",
+      "endsOn": "2027-03-31",
+      "source": "https://en.onepiece-cardgame.com/topics/013.php"
+    },
+    {
+      "format": "standard",
+      "lowestBlock": 3,
+      "startsOn": "2027-04-01",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/topics/013.php"
+    },
+    {
+      "format": "extra",
+      "lowestBlock": null,
+      "startsOn": "2026-04-01",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/topics/013.php"
+    }
+  ],
+  "restrictions": [
+    {
+      "kind": "banned",
+      "cards": ["OP06-116 Reject"],
+      "startsOn": "2024-06-21",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/news/restriction-archive.html"
+    },
+    {
+      "kind": "banned",
+      "cards": ["ST10-001 Trafalgar Law"],
+      "startsOn": "2024-09-06",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/news/restriction-archive.html"
+    },
+    {
+      "kind": "banned",
+      "cards": ["OP06-086 Gecko Moria"],
+      "startsOn": "2025-04-01",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/news/restriction-archive.html"
+    },
+    {
+      "kind": "banned",
+      "cards": ["OP03-040 Nami"],
+      "startsOn": "2025-08-30",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/topics/019.php"
+    },
+    {
+      "kind": "banned",
+      "cards": ["OP06-047 Charlotte Pudding"],
+      "startsOn": "2026-04-01",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/topics/029.php"
+    },
+    {
+      "kind": "banned",
+      "cards": ["OP14-020 Dracule Mihawk"],
+      "startsOn": "2026-10-12",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/news/restriction-261001.html"
+    },
+    {
+      "kind": "banned-pair",
+      "cards": ["OP11-040 Monkey.D.Luffy", "OP11-067 Charlotte Katakuri"],
+      "startsOn": "2025-08-30",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/topics/019.php"
+    },
+    {
+      "kind": "banned-pair",
+      "cards": ["OP11-040 Monkey.D.Luffy", "OP08-069 Charlotte Linlin"],
+      "startsOn": "2025-08-30",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/topics/019.php"
+    },
+    {
+      "kind": "banned-pair",
+      "cards": ["OP07-115 I Re-Quasar Helllp!!", "EB04-058 Borsalino"],
+      "startsOn": "2026-04-10",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/news/restriction-260501.html"
+    },
+    {
+      "kind": "banned-pair",
+      "cards": ["EB05-001 Jewelry Bonney", "OP13-001 Monkey.D.Luffy"],
+      "startsOn": "2026-11-27",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/news/restriction-2611.html"
+    },
+    {
+      "kind": "banned-pair",
+      "cards": ["EB05-001 Jewelry Bonney", "OP01-002 Trafalgar Law"],
+      "startsOn": "2026-11-27",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/news/restriction-2611.html"
+    }
+  ],
+  "cardRules": [
+    {
+      "kind": "any-copies",
+      "cards": ["OP01-075 Pacifista"],
+      "startsOn": "2022-12-02",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=OP01-075"
+    },
+    {
+      "kind": "any-copies",
+      "cards": ["OP08-072 Biscuit Warrior"],
+      "startsOn": "2024-09-13",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=OP08-072"
+    },
+    {
+      "kind": "any-copies",
+      "cards": ["OP16-042 Prisoner of Impel Down"],
+      "startsOn": "2026-06-12",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=OP16-042"
+    },
+    {
+      "kind": "any-copies",
+      "cards": ["OP18-093 Sleeptids"],
+      "startsOn": "2026-11-20",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=OP18-093"
+    },
+    {
+      "kind": "highest-cost",
+      "cards": ["OP12-001 Silvers Rayleigh"],
+      "cost": 4,
+      "cardType": null,
+      "startsOn": "2025-08-22",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=OP12-001"
+    },
+    {
+      "kind": "highest-cost",
+      "cards": ["OP13-079 Imu"],
+      "cost": 1,
+      "cardType": "event",
+      "startsOn": "2025-11-07",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=OP13-079"
+    },
+    {
+      "kind": "only-trait",
+      "cards": ["P-117 Nami"],
+      "trait": "East Blue",
+      "startsOn": "2025-11-01",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=P-117"
+    },
+    {
+      "kind": "only-trait",
+      "cards": ["ST37-001 Monkey.D.Luffy"],
+      "trait": "Alabasta",
+      "startsOn": "2026-12-18",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=ST37-001"
+    },
+    {
+      "kind": "block",
+      "cards": [
+        "OP01-039 Killer",
+        "OP01-055 You Can Be My Samurai!!",
+        "OP02-005 Curly Dadan",
+        "OP02-068 Gum-Gum Rain",
+        "OP03-008 Buggy",
+        "OP03-044 Kaya",
+        "OP03-048 Nojiko",
+        "OP03-072 Gum-Gum Jet Gatling",
+        "OP03-097 Six King Pistol",
+        "OP04-016 Bad Manners Kick Course",
+        "OP04-077 Ideo",
+        "OP04-096 Corrida Coliseum",
+        "ST01-011 Brook",
+        "ST02-007 Jewelry Bonney",
+        "ST06-008 Hina"
+      ],
+      "block": 4,
+      "startsOn": "2026-04-01",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/news/blockicon-card.html"
+    },
+    {
+      "kind": "every-format",
+      "cards": [
+        "EB01-006 Tony Tony Chopper",
+        "EB02-061 Monkey D. Luffy",
+        "EB03-061 Uta",
+        "EB04-044 Koby",
+        "EB05-014 Shirahoshi",
+        "OP01-016 Nami",
+        "OP01-120 Shanks",
+        "OP02-013 Portgaz D. Ace",
+        "OP03-122 Sniper King",
+        "OP04-083 Sabo",
+        "OP05-069 Trafalgar Law",
+        "OP05-074 Eustass Kid",
+        "OP05-119 Monkey D. Luffy",
+        "OP06-118 Roronoa Zolo",
+        "OP06-119 Sanji",
+        "OP07-051 Boa Hancock",
+        "OP08-118 Silvers Rayleigh",
+        "OP09-004 Shanks",
+        "OP09-051 Buggy",
+        "OP09-093 Marshall D. Teech",
+        "OP09-118 Gold D. Roger",
+        "OP09-119 Monkey D. Luffy",
+        "OP10-119 Trafalgar Law",
+        "OP11-118 Monkey D. Luffy",
+        "OP12-118 Jewelry Bonney",
+        "OP13-118 Monkey.D.Luffy",
+        "OP13-119 Portgas.D.Ace",
+        "OP13-120 Sabo",
+        "OP14-119 Dracule Mihawk",
+        "OP15-118 Enel",
+        "OP16-063 Kuzan",
+        "OP16-065 Sakazuki",
+        "OP16-073 Borsalino",
+        "OP17-005 Edward.Newgate",
+        "OP17-022 Shanks",
+        "OP17-062 Kaido",
+        "OP17-112 Charlotte Linlin",
+        "OP17-118 Rocks.D.Xebec",
+        "OP18-031 Nico Robin",
+        "OP18-065 Saint Gunko"
+      ],
+      "startsOn": "2026-04-01",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/news/blockicon-card.html"
+    },
+    {
+      "kind": "every-format",
+      "cards": ["EB04-061 Monkey.D.Luffy"],
+      "startsOn": "2026-04-01",
+      "endsOn": null,
+      "source": "https://en.onepiece-cardgame.com/cardlist/?search=true&freewords=EB04-061"
+    }
+  ]
+}

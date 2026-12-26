@@ -40,8 +40,15 @@
     {
       "idx": 5,
       "version": "6",
-      "when": 1798265087400,
-      "tag": "0005_decks",
+      "when": 1798265053655,
+      "tag": "0005_deck_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798265738669,
+      "tag": "0006_decks",
       "breakpoints": true
     }
   ]

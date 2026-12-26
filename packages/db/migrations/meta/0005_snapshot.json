@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c8943ddf-3f4f-4bdc-b7f7-7d2c23b3828e",
+  "id": "57467073-605d-4709-a7a9-1fab7280c131",
   "prevId": "419bce49-abc1-435c-ad9b-65eca6c59ffb",
   "tables": {
     "account": {
@@ -224,6 +224,170 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "card_deck_rule": {
+      "name": "card_deck_rule",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "card_number": {
+          "name": "card_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "block": {
+          "name": "block",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cost": {
+          "name": "cost",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "card_type": {
+          "name": "card_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "trait": {
+          "name": "trait",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "card_deck_rule_starts_on": {
+          "name": "card_deck_rule_starts_on",
+          "value": "\"card_deck_rule\".\"starts_on\" is date(\"card_deck_rule\".\"starts_on\")"
+        },
+        "card_deck_rule_ends_on": {
+          "name": "card_deck_rule_ends_on",
+          "value": "\"card_deck_rule\".\"ends_on\" is date(\"card_deck_rule\".\"ends_on\")"
+        }
+      }
+    },
+    "card_restriction": {
+      "name": "card_restriction",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "card_number": {
+          "name": "card_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "other_card_number": {
+          "name": "other_card_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "copies": {
+          "name": "copies",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "card_restriction_starts_on": {
+          "name": "card_restriction_starts_on",
+          "value": "\"card_restriction\".\"starts_on\" is date(\"card_restriction\".\"starts_on\")"
+        },
+        "card_restriction_ends_on": {
+          "name": "card_restriction_ends_on",
+          "value": "\"card_restriction\".\"ends_on\" is date(\"card_restriction\".\"ends_on\")"
+        }
+      }
+    },
     "card_set": {
       "name": "card_set",
       "columns": {
@@ -260,171 +424,25 @@
         }
       }
     },
-    "deck": {
-      "name": "deck",
+    "deck_rules_check": {
+      "name": "deck_rules_check",
       "columns": {
-        "id": {
-          "name": "id",
+        "checked_on": {
+          "name": "checked_on",
           "type": "text",
           "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "leader_number": {
-          "name": "leader_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "format": {
-          "name": "format",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'standard'"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
-        }
-      },
-      "indexes": {
-        "deck_user": {
-          "name": "deck_user",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "deck_user_id_user_id_fk": {
-          "name": "deck_user_id_user_id_fk",
-          "tableFrom": "deck",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "deck_leader_number_card_number_fk": {
-          "name": "deck_leader_number_card_number_fk",
-          "tableFrom": "deck",
-          "tableTo": "card",
-          "columnsFrom": [
-            "leader_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "deck_card": {
-      "name": "deck_card",
-      "columns": {
-        "deck_id": {
-          "name": "deck_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "card_number": {
-          "name": "card_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "deck_card_deck_id_deck_id_fk": {
-          "name": "deck_card_deck_id_deck_id_fk",
-          "tableFrom": "deck_card",
-          "tableTo": "deck",
-          "columnsFrom": [
-            "deck_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "deck_card_card_number_card_number_fk": {
-          "name": "deck_card_card_number_card_number_fk",
-          "tableFrom": "deck_card",
-          "tableTo": "card",
-          "columnsFrom": [
-            "card_number"
-          ],
-          "columnsTo": [
-            "number"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "deck_card_deck_id_card_number_pk": {
-          "columns": [
-            "deck_id",
-            "card_number"
-          ],
-          "name": "deck_card_deck_id_card_number_pk"
-        }
-      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {
-        "deck_card_quantity": {
-          "name": "deck_card_quantity",
-          "value": "typeof(\"deck_card\".\"quantity\") = 'integer' and \"deck_card\".\"quantity\" >= 1"
+        "deck_rules_check_checked_on": {
+          "name": "deck_rules_check_checked_on",
+          "value": "\"deck_rules_check\".\"checked_on\" is date(\"deck_rules_check\".\"checked_on\")"
         }
       }
     },
@@ -625,6 +643,67 @@
         "disposal_allocation_quantity": {
           "name": "disposal_allocation_quantity",
           "value": "typeof(\"disposal_allocation\".\"quantity\") = 'integer' and \"disposal_allocation\".\"quantity\" >= 1"
+        }
+      }
+    },
+    "format_rule": {
+      "name": "format_rule",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "format": {
+          "name": "format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lowest_block": {
+          "name": "lowest_block",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "format_rule_starts_on": {
+          "name": "format_rule_starts_on",
+          "value": "\"format_rule\".\"starts_on\" is date(\"format_rule\".\"starts_on\")"
+        },
+        "format_rule_ends_on": {
+          "name": "format_rule_ends_on",
+          "value": "\"format_rule\".\"ends_on\" is date(\"format_rule\".\"ends_on\")"
         }
       }
     },

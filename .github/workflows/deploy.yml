@@ -64,6 +64,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      # Names the cards that aren't in the catalog as a warning on this run.
+      - name: Load the official deck rules
+        run: node packages/db/scripts/load-deck-rules.mjs --remote --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       - name: Deploy
         working-directory: apps/web
         run: npx opennextjs-cloudflare deploy --env staging --domain "$STAGING_HOSTNAME" --var "APP_URL:https://$STAGING_HOSTNAME"
