@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   type Database,
   IncompleteSetError,
+  addLoadedCards,
   card,
   cardSet,
   collectionOf,
+  countLoadedCards,
   findPrinting,
   finishSet,
   listPrintingsWithNumbers,
@@ -45,9 +47,10 @@ const load = async (
   printings: ReturnType<typeof listed>[],
   loadStartedAt = MONDAY,
   setCode = "TS01",
+  arePicturesShown = false,
 ) => {
   const set = { provider: PROVIDER, setCode, loadStartedAt };
-  await savePrintings(db, { ...set, printings });
+  await savePrintings(db, { ...set, arePicturesShown, printings });
   return finishSet(db, set);
 };
 
@@ -272,6 +275,31 @@ describe("a printing the provider stopped listing", () => {
 
     expect(await search()).toHaveLength(3);
   });
+});
+
+it("shows new and corrected pictures at once when it's allowed", async () => {
+  const pictures = async () =>
+    (await searchPrintings(db, { query: "" })).printings.map(
+      ({ imageUrl }) => imageUrl,
+    );
+
+  await load([listed("regular")], MONDAY, "TS01", true);
+  expect(await pictures()).toEqual(["https://pictures.test/regular.jpg"]);
+
+  const corrected = listed("regular", { imageUrl: "https://pictures.test/2" });
+  await load([corrected], TUESDAY, "TS01", true);
+  expect(await pictures()).toEqual(["https://pictures.test/2"]);
+});
+
+it("counts the cards it took from a provider on a day", async () => {
+  const monday = { provider: PROVIDER, day: "2026-12-21" };
+
+  await addLoadedCards(db, { ...monday, cards: 100 });
+  await addLoadedCards(db, { ...monday, cards: 0 });
+  await addLoadedCards(db, { ...monday, cards: 57 });
+
+  expect(await countLoadedCards(db, monday)).toBe(157);
+  expect(await countLoadedCards(db, { ...monday, day: "2026-12-22" })).toBe(0);
 });
 
 it("shows the provider's pictures only while it's allowed", async () => {

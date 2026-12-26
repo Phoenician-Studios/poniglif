@@ -373,3 +373,19 @@ export const providerUsage = sqliteTable(
     check("provider_usage_requests", wholeNumber(table.requests, 0)),
   ],
 );
+
+/** Cards the catalog load took from a provider, which can have a daily limit. */
+export const catalogUsage = sqliteTable(
+  "catalog_usage",
+  {
+    provider: text("provider").notNull(),
+    /** A UTC day, such as "2026-12-26". */
+    day: text("day").notNull(),
+    cards: integer("cards").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.provider, table.day] }),
+    check("catalog_usage_day", plainDate(table.day)),
+    check("catalog_usage_cards", wholeNumber(table.cards, 0)),
+  ],
+);

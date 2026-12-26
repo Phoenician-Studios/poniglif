@@ -1,5 +1,7 @@
 import {
   type SetToLoad,
+  addLoadedCards,
+  countLoadedCards,
   finishJobRun,
   finishSet,
   isJobRunning,
@@ -9,6 +11,7 @@ import {
   showPictures,
   startJobRun,
 } from "@poniglif/db";
+import { type CatalogSource, ProviderLimitError } from "@poniglif/providers";
 import { z } from "zod";
 import {
   getCardsPerDay,
@@ -112,6 +115,37 @@ export const loadCatalog: Job = {
   },
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * One page from the provider. If it might not fit in what the load may still
+ * take today, this throws, and the queue tries again tomorrow. The first page of
+ * a day always fits.
+ */
+const takePage = async (
+  source: CatalogSource,
+  setId: string,
+  page: string | null,
+  tools: JobTools,
+) => {
+  const { db } = tools;
+  const { provider, pageSize } = source;
+  const now = Date.now();
+  const today = { provider, day: new Date(now).toISOString().slice(0, 10) };
+  const taken = await countLoadedCards(db, today);
+  if (taken > 0 && taken + pageSize > getCardsPerDay(tools)) {
+    throw new ProviderLimitError(
+      `The catalog load took ${taken} cards from ${provider} today`,
+      Math.ceil((DAY_MS - (now % DAY_MS)) / 1000),
+    );
+  }
+
+  const found = await source.listPrintings({ id: setId }, page);
+  const cards = found.printings.length + found.skipped;
+  await addLoadedCards(db, { ...today, cards });
+  return found;
+};
+
 /** Loads one page of a set, then puts the next page or set in the queue. */
 export const loadCatalogSets: Job = {
   run: async (body, tools) => {
@@ -126,11 +160,17 @@ export const loadCatalogSets: Job = {
       loadStartedAt: new Date(setStartedAt),
     };
 
-    const { printings, skipped, nextPage } = await source.listPrintings(
-      { id: set!.providerId },
+    const { printings, skipped, nextPage } = await takePage(
+      source,
+      set!.providerId,
       message.page,
+      tools,
     );
-    await savePrintings(db, { ...saved, printings });
+    await savePrintings(db, {
+      ...saved,
+      arePicturesShown: mayShowPictures(tools),
+      printings,
+    });
 
     const done = {
       ...message.done,

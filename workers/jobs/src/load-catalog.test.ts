@@ -62,6 +62,7 @@ beforeEach(async () => {
 }, 60_000);
 
 afterEach(async () => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   await close?.();
 });
@@ -115,6 +116,24 @@ describe("loading the catalog", () => {
     await doAll();
     expect(await find("ts10")).toHaveLength(5);
     expect(await listRuns()).toMatchObject([{ status: "succeeded" }]);
+  });
+
+  it("stops at the day's limit and goes on the next day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 26, 3, 15) });
+    const tools = toolsWith({ CATALOG_CARDS_PER_DAY: "4" });
+    queue.push({ job: "load-catalog" });
+    for (let done = 0; done < 3; done += 1) await doNext(tools);
+
+    await expect(doNext(tools)).rejects.toMatchObject({
+      name: "ProviderLimitError",
+      retryAfterSeconds: 20.75 * 60 * 60,
+    });
+    expect(await find("ts10")).toHaveLength(4);
+
+    vi.setSystemTime(Date.UTC(2026, 11, 27));
+    await doNext(tools);
+    expect(queue).toEqual([]);
+    expect(await find("ts10")).toHaveLength(5);
   });
 
   it("doesn't start while another run is going", async () => {

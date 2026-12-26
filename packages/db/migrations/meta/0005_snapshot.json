@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "db2f69f7-42e9-44db-9126-48dc07f81819",
+  "id": "fafc8245-8635-4f87-86b2-f062da21fe32",
   "prevId": "419bce49-abc1-435c-ad9b-65eca6c59ffb",
   "tables": {
     "account": {
@@ -287,6 +287,54 @@
         "card_set_released_on": {
           "name": "card_set_released_on",
           "value": "\"card_set\".\"released_on\" is date(\"card_set\".\"released_on\")"
+        }
+      }
+    },
+    "catalog_usage": {
+      "name": "catalog_usage",
+      "columns": {
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "day": {
+          "name": "day",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cards": {
+          "name": "cards",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "catalog_usage_provider_day_pk": {
+          "columns": [
+            "provider",
+            "day"
+          ],
+          "name": "catalog_usage_provider_day_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "catalog_usage_day": {
+          "name": "catalog_usage_day",
+          "value": "\"catalog_usage\".\"day\" is date(\"catalog_usage\".\"day\")"
+        },
+        "catalog_usage_cards": {
+          "name": "catalog_usage_cards",
+          "value": "typeof(\"catalog_usage\".\"cards\") = 'integer' and \"catalog_usage\".\"cards\" >= 0"
         }
       }
     },

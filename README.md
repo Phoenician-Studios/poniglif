@@ -164,6 +164,7 @@ Cards and sales come from outside providers. `packages/providers` holds one inte
 The `load-catalog` job loads sets and their printings every night. It finds new sets by itself. A day's run takes the sets that were never loaded first, then the ones loaded longest ago, until it reaches `CATALOG_CARDS_PER_DAY`. So the first full load takes many days, and after that each set is checked again in turn.
 
 - Each printing is found again by the provider's own id, so loading a set twice adds nothing, and a correction keeps everyone's collection.
+- A big set can be more than a day's cards. The load then waits, and goes on with the next page after midnight UTC.
 - If the provider fails, everything loaded so far stays, and the job tries the same page again later.
 - A printing the provider no longer lists is hidden from search, but its page and collections keep it. If more than half of a set is gone, the load fails instead and hides nothing.
 - Products without a card number, such as booster boxes, are left out and counted in `job_run`.

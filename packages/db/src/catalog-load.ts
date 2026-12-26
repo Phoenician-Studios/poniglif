@@ -1,6 +1,6 @@
 import { and, asc, count, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { Database } from "./index";
-import { cardSet, printing } from "./schema";
+import { cardSet, catalogUsage, printing } from "./schema";
 
 /* Saves what a card provider lists. Each step can safely run again. */
 
@@ -124,6 +124,8 @@ type PrintingsToSave = {
   setCode: string;
   /** When this load of the set started. */
   loadStartedAt: Date;
+  /** Whether people may see the provider's pictures. */
+  arePicturesShown: boolean;
   printings: PrintingToSave[];
 };
 
@@ -137,7 +139,13 @@ const homeSetOf = (cardNumber: string) => cardNumber.split("-")[0];
  */
 export const savePrintings = async (
   db: Database,
-  { provider, setCode, loadStartedAt, printings }: PrintingsToSave,
+  {
+    provider,
+    setCode,
+    loadStartedAt,
+    arePicturesShown,
+    printings,
+  }: PrintingsToSave,
 ): Promise<void> => {
   if (printings.length === 0) return;
 
@@ -169,12 +177,13 @@ export const savePrintings = async (
   await db.run(sql`
     insert into printing (
       id, card_number, set_code, rarity, variant, language, image_link,
-      provider, provider_id, seen_at
+      image_ref, provider, provider_id, seen_at
     )
     select
       value ->> 'newId', value ->> 'cardNumber', ${setCode},
       value ->> 'rarity', value ->> 'variant', value ->> 'language',
-      value ->> 'imageUrl', ${provider}, value ->> 'id',
+      value ->> 'imageUrl', iif(${arePicturesShown ? 1 : 0}, value ->> 'imageUrl', null),
+      ${provider}, value ->> 'id',
       ${loadStartedAt.getTime()}
     from json_each(${rows})
     where true
@@ -185,6 +194,7 @@ export const savePrintings = async (
       variant = excluded.variant,
       language = excluded.language,
       image_link = excluded.image_link,
+      image_ref = excluded.image_ref,
       seen_at = excluded.seen_at,
       hidden_at = null`);
 };
@@ -259,4 +269,35 @@ export const showPictures = async (
         sql`${printing.imageRef} is not ${wanted}`,
       ),
     );
+};
+
+type ProviderDay = {
+  provider: string;
+  /** A UTC day, such as "2026-12-26". */
+  day: string;
+};
+
+/** How many of a provider's cards the load took on a day. */
+export const countLoadedCards = async (
+  db: Database,
+  { provider, day }: ProviderDay,
+): Promise<number> => {
+  const [usage] = await db
+    .select({ cards: catalogUsage.cards })
+    .from(catalogUsage)
+    .where(and(eq(catalogUsage.provider, provider), eq(catalogUsage.day, day)));
+  return usage?.cards ?? 0;
+};
+
+export const addLoadedCards = async (
+  db: Database,
+  { cards, ...providerDay }: ProviderDay & { cards: number },
+): Promise<void> => {
+  await db
+    .insert(catalogUsage)
+    .values({ ...providerDay, cards })
+    .onConflictDoUpdate({
+      target: [catalogUsage.provider, catalogUsage.day],
+      set: { cards: sql`${catalogUsage.cards} + ${cards}` },
+    });
 };

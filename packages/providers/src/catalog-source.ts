@@ -32,6 +32,8 @@ export type SourcePage = {
 export type CatalogSource = {
   /** Saved with each printing, next to the provider's id for it. */
   provider: string;
+  /** The most cards on one page. */
+  pageSize: number;
   listSets: () => Promise<SourceSet[]>;
   listPrintings: (
     set: Pick<SourceSet, "id">,

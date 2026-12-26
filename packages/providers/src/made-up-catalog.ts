@@ -50,6 +50,7 @@ const SETS = [
 /** A set that doesn't exist, for development and tests. It needs no key. */
 export const madeUpCatalog: CatalogSource = {
   provider: "sample",
+  pageSize: PAGE_SIZE,
 
   listSets: async () => SETS.map(({ set }) => set),
 

@@ -109,6 +109,7 @@ const readPrinting = (card: Card): SourcePrinting[] => {
 /** Cards from https://tcgpriceapi.com, which lists them as TCGplayer does. */
 export const createTcgPriceApiCatalog = (ask: AskProvider): CatalogSource => ({
   provider: "tcgpriceapi",
+  pageSize: PAGE_SIZE,
 
   listSets: async () => {
     const sets = await ask("/v1/sets", { game: GAME }, gameSets);
