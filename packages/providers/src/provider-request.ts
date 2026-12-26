@@ -96,10 +96,8 @@ export const createAskProvider =
       await response.json().catch(() => undefined),
     );
     if (!answer.success) {
-      const [issue] = answer.error.issues;
-      throw new ProviderError(
-        `${provider} sent an unexpected answer at ${issue?.path.join(".") || "the top"}`,
-      );
+      // Not even where it went wrong, because that can quote the answer's keys.
+      throw new ProviderError(`${provider} sent an unexpected answer`);
     }
     return answer.data;
   };
