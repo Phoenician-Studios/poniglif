@@ -2,6 +2,9 @@ type Handler<Env, Context> = {
   fetch: (request: Request, env: Env, context: Context) => Promise<Response>;
 };
 
+/** Where TCGPriceAPI's card pictures are. */
+const CARD_PICTURES = "https://tcgplayer-cdn.tcgplayer.com";
+
 const TURNSTILE = "https://challenges.cloudflare.com";
 
 const createPolicy = (nonce: string, isSecure: boolean) =>
@@ -10,7 +13,7 @@ const createPolicy = (nonce: string, isSecure: boolean) =>
     // Next.js puts the nonce on its own scripts, and they may load Turnstile.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${TURNSTILE}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' data:",
+    `img-src 'self' data: ${CARD_PICTURES}`,
     `frame-src ${TURNSTILE}`,
     "object-src 'none'",
     "base-uri 'none'",

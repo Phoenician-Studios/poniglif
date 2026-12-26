@@ -19,7 +19,11 @@ const JOBS = [
   { job: "backup", maxHours: 24, help: "docs/restore-the-database.md" },
   // These are in the jobs worker, which isn't deployed until this is on.
   ...(deployJobs === "true"
-    ? [{ job: "daily-sales", maxHours: 30, help: "README.md" }]
+    ? [
+        { job: "daily-sales", maxHours: 30, help: "README.md" },
+        // It can wait days for a provider's limit.
+        { job: "load-catalog", maxHours: 72, help: "README.md" },
+      ]
     : []),
 ];
 

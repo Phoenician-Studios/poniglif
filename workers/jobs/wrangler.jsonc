@@ -17,10 +17,16 @@
   },
   "upload_source_maps": true,
   // When each job starts is in src/jobs.ts. A test checks that both agree.
-  "triggers": { "crons": ["15 6 * * *"] },
-  // "sample" makes up sales for the made-up cards. "compsapi" gets real ones and
-  // needs the keys and plans in the README.
-  "vars": { "SALES_SOURCE": "sample" },
+  "triggers": { "crons": ["15 3 * * *", "15 6 * * *"] },
+  // CATALOG_SOURCE is "made-up" or "tcgpriceapi", which needs the secret
+  // TCGPRICEAPI_KEY. SALES_SOURCE is "sample", which makes up sales for the
+  // made-up cards, or "compsapi", which needs keys and plans. See the README.
+  "vars": {
+    "CATALOG_SOURCE": "made-up",
+    "CATALOG_CARDS_PER_DAY": "400",
+    "SHOW_PROVIDER_PICTURES": "false",
+    "SALES_SOURCE": "sample",
+  },
   // The web app's config applies the migrations.
   "d1_databases": [{ "binding": "DB", "database_name": "one-piece-local" }],
   "queues": {
@@ -41,7 +47,12 @@
   // finds them by name.
   "env": {
     "staging": {
-      "vars": { "SALES_SOURCE": "sample" },
+      "vars": {
+        "CATALOG_SOURCE": "made-up",
+        "CATALOG_CARDS_PER_DAY": "400",
+        "SHOW_PROVIDER_PICTURES": "false",
+        "SALES_SOURCE": "sample",
+      },
       "d1_databases": [
         { "binding": "DB", "database_name": "one-piece-staging" },
       ],
@@ -60,7 +71,12 @@
       },
     },
     "production": {
-      "vars": { "SALES_SOURCE": "sample" },
+      "vars": {
+        "CATALOG_SOURCE": "tcgpriceapi",
+        "CATALOG_CARDS_PER_DAY": "400",
+        "SHOW_PROVIDER_PICTURES": "false",
+        "SALES_SOURCE": "sample",
+      },
       "d1_databases": [
         { "binding": "DB", "database_name": "one-piece-production" },
       ],

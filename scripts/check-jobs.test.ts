@@ -143,17 +143,26 @@ test("closes the issue once the job works again", async () => {
   });
 });
 
-test("watches the daily sales only once the jobs worker is deployed", async () => {
+test("watches the jobs worker's jobs only once it's deployed", async () => {
   const backup = { status: "succeeded", started_at: hoursAgo(1) };
   const sales = { ...backup, job: "daily-sales", started_at: hoursAgo(31) };
+  const cards = { ...backup, job: "load-catalog", started_at: hoursAgo(73) };
+  const runs = [backup, sales, cards];
 
-  expect(await check([backup, sales])).toEqual([]);
-  expect(await check([backup, sales], [], "true")).toMatchObject([
+  expect(await check(runs)).toEqual([]);
+  expect(await check(runs, [], "true")).toMatchObject([
     {
       path: "/repos/o/r/issues",
       body: {
         title: "The daily-sales job needs attention (one-piece-staging)",
         body: expect.stringContaining("more than 30 hours ago"),
+      },
+    },
+    {
+      path: "/repos/o/r/issues",
+      body: {
+        title: "The load-catalog job needs attention (one-piece-staging)",
+        body: expect.stringContaining("more than 72 hours ago"),
       },
     },
   ]);

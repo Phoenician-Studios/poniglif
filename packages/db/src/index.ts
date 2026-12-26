@@ -3,6 +3,7 @@ import * as schema from "./schema";
 
 export * from "./collection";
 export * from "./catalog";
+export * from "./catalog-load";
 export * from "./collection";
 export * from "./deck-rules";
 export * from "./jobs";
